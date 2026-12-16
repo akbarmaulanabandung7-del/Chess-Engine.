@@ -1,3 +1,4 @@
+
 #include "board.h"
 #include <vector>
 
@@ -18,12 +19,7 @@ void addPawnMove(
         moves.push_back({from, to, BISHOP, enPassant});
         moves.push_back({from, to, KNIGHT, enPassant});
     } else {
-        moves.push_back({
-            from,
-            to,
-            PIECE_TYPE_NB,
-            enPassant
-        });
+        moves.push_back({from, to, PIECE_TYPE_NB, enPassant});
     }
 }
 
@@ -35,9 +31,8 @@ std::vector<Move> generatePawnMoves(
 
     Bitboard pawns = board.pieces[color][PAWN];
     Bitboard occupied = board.allOccupied();
-    Bitboard enemies = board.occupied(
-        color == WHITE ? BLACK : WHITE
-    );
+    Color enemy = (color == WHITE) ? BLACK : WHITE;
+    Bitboard enemies = board.occupied(enemy);
 
     while (pawns) {
         int from = __builtin_ctzll(pawns);
@@ -48,13 +43,11 @@ std::vector<Move> generatePawnMoves(
 
         int to = from + direction;
 
-        // Gerakan satu kotak
         if (to >= 0 && to < 64 &&
             !(occupied & bit(to))) {
 
             addPawnMove(moves, from, to, color);
 
-            // Gerakan dua kotak
             if (rankOf(from) == startRank) {
                 int doubleTo = from + direction * 2;
 
@@ -74,7 +67,6 @@ std::vector<Move> generatePawnMoves(
         int captureLeft = from + direction - 1;
         int captureRight = from + direction + 1;
 
-        // Menangkap diagonal kiri
         if (file > 0 &&
             captureLeft >= 0 && captureLeft < 64 &&
             (enemies & bit(captureLeft))) {
@@ -82,7 +74,6 @@ std::vector<Move> generatePawnMoves(
             addPawnMove(moves, from, captureLeft, color);
         }
 
-        // Menangkap diagonal kanan
         if (file < 7 &&
             captureRight >= 0 && captureRight < 64 &&
             (enemies & bit(captureRight))) {
@@ -90,25 +81,35 @@ std::vector<Move> generatePawnMoves(
             addPawnMove(moves, from, captureRight, color);
         }
 
-        // En Passant
+        // En Passant validation
         int ep = board.enPassantSquare;
 
-        if (ep >= 0 && ep < 64) {
+        int expectedTargetRank =
+            (color == WHITE) ? 5 : 2;
 
-            if (file > 0 && captureLeft == ep) {
-                if (!(occupied & bit(ep)) &&
-                    (enemies & bit(ep - direction))) {
+        int expectedPawnRank =
+            (color == WHITE) ? 4 : 3;
 
+        if (ep >= 0 && ep < 64 &&
+            rankOf(ep) == expectedTargetRank &&
+            rankOf(from) == expectedPawnRank &&
+            !(occupied & bit(ep))) {
+
+            int capturedPawnSquare = ep - direction;
+
+            if (capturedPawnSquare >= 0 &&
+                capturedPawnSquare < 64 &&
+                (enemies & bit(capturedPawnSquare)) &&
+                (board.pieces[enemy][PAWN] &
+                 bit(capturedPawnSquare))) {
+
+                if (file > 0 && captureLeft == ep) {
                     addPawnMove(
                         moves, from, ep, color, true
                     );
                 }
-            }
 
-            if (file < 7 && captureRight == ep) {
-                if (!(occupied & bit(ep)) &&
-                    (enemies & bit(ep - direction))) {
-
+                if (file < 7 && captureRight == ep) {
                     addPawnMove(
                         moves, from, ep, color, true
                     );
