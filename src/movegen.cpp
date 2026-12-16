@@ -3,6 +3,24 @@
 
 namespace ACE {
 
+void addPawnMove(
+    std::vector<Move>& moves,
+    int from,
+    int to,
+    Color color
+) {
+    int promotionRank = (color == WHITE) ? 7 : 0;
+
+    if (rankOf(to) == promotionRank) {
+        moves.push_back({from, to, QUEEN});
+        moves.push_back({from, to, ROOK});
+        moves.push_back({from, to, BISHOP});
+        moves.push_back({from, to, KNIGHT});
+    } else {
+        moves.push_back({from, to, PIECE_TYPE_NB});
+    }
+}
+
 std::vector<Move> generatePawnMoves(
     const Board& board,
     Color color
@@ -16,7 +34,6 @@ std::vector<Move> generatePawnMoves(
     );
 
     while (pawns) {
-
         int from = __builtin_ctzll(pawns);
         pawns &= pawns - 1;
 
@@ -25,24 +42,24 @@ std::vector<Move> generatePawnMoves(
 
         int to = from + direction;
 
-        // Gerakan satu kotak
         if (to >= 0 && to < 64 &&
             !(occupied & bit(to))) {
 
-            moves.push_back({from, to});
+            addPawnMove(moves, from, to, color);
 
-            // Gerakan dua kotak
             if (rankOf(from) == startRank) {
-
                 int doubleTo = from + direction * 2;
 
                 if (!(occupied & bit(doubleTo))) {
-                    moves.push_back({from, doubleTo});
+                    moves.push_back({
+                        from,
+                        doubleTo,
+                        PIECE_TYPE_NB
+                    });
                 }
             }
         }
 
-        // Menangkap secara diagonal
         int file = fileOf(from);
 
         int captureLeft = from + direction - 1;
@@ -52,14 +69,14 @@ std::vector<Move> generatePawnMoves(
             captureLeft >= 0 && captureLeft < 64 &&
             (enemies & bit(captureLeft))) {
 
-            moves.push_back({from, captureLeft});
+            addPawnMove(moves, from, captureLeft, color);
         }
 
         if (file < 7 &&
             captureRight >= 0 && captureRight < 64 &&
             (enemies & bit(captureRight))) {
 
-            moves.push_back({from, captureRight});
+            addPawnMove(moves, from, captureRight, color);
         }
     }
 
