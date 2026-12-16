@@ -2,75 +2,45 @@
 #include <iostream>
 #include "board.h"
 
-bool testWhiteEnPassant() {
+int main() {
     ACE::Board board{};
+    ACE::initializeBoard(board);
 
-    board.pieces[ACE::WHITE][ACE::PAWN] =
-        ACE::bit(ACE::E5);
+    std::cout << "=== ACE MAKE MOVE TEST ===\n";
 
-    board.pieces[ACE::BLACK][ACE::PAWN] =
-        ACE::bit(ACE::D5);
+    // Pindahkan pion putih e2 ke e4
+    ACE::Move move{
+        ACE::E2,
+        ACE::E4
+    };
 
-    board.enPassantSquare = ACE::D6;
-
-    auto moves = ACE::generatePawnMoves(
-        board, ACE::WHITE
+    bool success = ACE::makeMove(
+        board, move, ACE::WHITE
     );
 
-    for (const auto& move : moves) {
-        if (move.from == ACE::E5 &&
-            move.to == ACE::D6 &&
-            move.enPassant) {
-            return true;
-        }
+    if (!success) {
+        std::cerr << "MOVE FAILED!\n";
+        return 1;
     }
 
-    return false;
-}
+    bool oldSquareEmpty =
+        !(board.pieces[ACE::WHITE][ACE::PAWN] &
+          ACE::bit(ACE::E2));
 
-bool testBlackEnPassant() {
-    ACE::Board board{};
-
-    board.pieces[ACE::BLACK][ACE::PAWN] =
+    bool newSquareOccupied =
+        board.pieces[ACE::WHITE][ACE::PAWN] &
         ACE::bit(ACE::E4);
 
-    board.pieces[ACE::WHITE][ACE::PAWN] =
-        ACE::bit(ACE::D4);
+    bool epCorrect =
+        board.enPassantSquare == ACE::E3;
 
-    board.enPassantSquare = ACE::D3;
-
-    auto moves = ACE::generatePawnMoves(
-        board, ACE::BLACK
-    );
-
-    for (const auto& move : moves) {
-        if (move.from == ACE::E4 &&
-            move.to == ACE::D3 &&
-            move.enPassant) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-int main() {
-    std::cout << "=== ACE EN PASSANT TEST ===\n";
-
-    bool white = testWhiteEnPassant();
-    bool black = testBlackEnPassant();
-
-    std::cout << "White En Passant: "
-              << (white ? "PASS" : "FAIL") << "\n";
-
-    std::cout << "Black En Passant: "
-              << (black ? "PASS" : "FAIL") << "\n";
-
-    if (white && black) {
-        std::cout << "EN PASSANT TEST PASSED!\n";
+    if (oldSquareEmpty && newSquareOccupied && epCorrect) {
+        std::cout << "Pawn moved: PASS\n";
+        std::cout << "En Passant target: PASS\n";
+        std::cout << "MAKE MOVE TEST PASSED!\n";
         return 0;
     }
 
-    std::cerr << "EN PASSANT TEST FAILED!\n";
+    std::cerr << "MAKE MOVE TEST FAILED!\n";
     return 1;
 }
