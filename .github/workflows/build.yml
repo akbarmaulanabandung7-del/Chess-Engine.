@@ -1,11 +1,10 @@
-
 name: ACE - C++ Build
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
   workflow_dispatch:
 
 jobs:
@@ -16,9 +15,6 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
 
       - name: Setup compiler
         run: |
@@ -30,17 +26,23 @@ jobs:
 
       - name: Compile ACE
         run: |
-          g++ src/main.cpp \
+          g++ -Isrc -Iinclude \
+            src/main.cpp \
+            src/board.cpp \
             -o build/ace \
-            -O3 \
-            -std=c++17 \
-            -Wall \
-            -Wextra \
-            -Wpedantic
+            -O3 -std=c++17 \
+            -Wall -Wextra -Wpedantic
 
-      - name: Test executable
+      - name: Test board
         run: |
-          printf 'uci\nisready\nquit\n' | ./build/ace
+          g++ -Isrc -Iinclude \
+            src/board_test.cpp \
+            src/board.cpp \
+            -o build/board_test \
+            -O3 -std=c++17 \
+            -Wall -Wextra -Wpedantic
+
+          ./build/board_test
 
       - name: Upload ACE binary
         uses: actions/upload-artifact@v4
