@@ -1,39 +1,72 @@
+
 #include <iostream>
 #include "board.h"
 
-int main() {
+bool testWhiteEnPassant() {
     ACE::Board board{};
 
-    // Pion putih di e5
     board.pieces[ACE::WHITE][ACE::PAWN] =
         ACE::bit(ACE::E5);
 
-    // Pion hitam baru saja bergerak ke d5
     board.pieces[ACE::BLACK][ACE::PAWN] =
         ACE::bit(ACE::D5);
 
-    // Target En Passant adalah d6
     board.enPassantSquare = ACE::D6;
 
     auto moves = ACE::generatePawnMoves(
         board, ACE::WHITE
     );
 
-    bool found = false;
-
-    std::cout << "=== ACE EN PASSANT TEST ===\n";
-
     for (const auto& move : moves) {
         if (move.from == ACE::E5 &&
             move.to == ACE::D6 &&
             move.enPassant) {
-
-            found = true;
-            std::cout << "En Passant detected!\n";
+            return true;
         }
     }
 
-    if (found) {
+    return false;
+}
+
+bool testBlackEnPassant() {
+    ACE::Board board{};
+
+    board.pieces[ACE::BLACK][ACE::PAWN] =
+        ACE::bit(ACE::E4);
+
+    board.pieces[ACE::WHITE][ACE::PAWN] =
+        ACE::bit(ACE::D4);
+
+    board.enPassantSquare = ACE::D3;
+
+    auto moves = ACE::generatePawnMoves(
+        board, ACE::BLACK
+    );
+
+    for (const auto& move : moves) {
+        if (move.from == ACE::E4 &&
+            move.to == ACE::D3 &&
+            move.enPassant) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+int main() {
+    std::cout << "=== ACE EN PASSANT TEST ===\n";
+
+    bool white = testWhiteEnPassant();
+    bool black = testBlackEnPassant();
+
+    std::cout << "White En Passant: "
+              << (white ? "PASS" : "FAIL") << "\n";
+
+    std::cout << "Black En Passant: "
+              << (black ? "PASS" : "FAIL") << "\n";
+
+    if (white && black) {
         std::cout << "EN PASSANT TEST PASSED!\n";
         return 0;
     }
