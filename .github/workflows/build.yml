@@ -29,6 +29,7 @@ jobs:
           g++ -Isrc -Iinclude \
             src/main.cpp \
             src/board.cpp \
+            src/movegen.cpp \
             -o build/ace \
             -O3 -std=c++17 \
             -Wall -Wextra -Wpedantic
@@ -38,6 +39,7 @@ jobs:
           g++ -Isrc -Iinclude \
             src/board_test.cpp \
             src/board.cpp \
+            src/movegen.cpp \
             -o build/board_test \
             -O3 -std=c++17 \
             -Wall -Wextra -Wpedantic
