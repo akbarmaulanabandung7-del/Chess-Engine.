@@ -1,4 +1,3 @@
-
 #ifndef ACE_BOARD_H
 #define ACE_BOARD_H
 
@@ -29,8 +28,9 @@ struct Board {
     Bitboard occupied(Color color) const {
         Bitboard result = 0;
 
-        for (int p = 0; p < PIECE_TYPE_NB; ++p)
+        for (int p = 0; p < PIECE_TYPE_NB; ++p) {
             result |= pieces[color][p];
+        }
 
         return result;
     }
@@ -39,6 +39,9 @@ struct Board {
         return occupied(WHITE) | occupied(BLACK);
     }
 };
+
+// Initialize standard chess starting position
+void initializeBoard(Board& board);
 
 }
 
