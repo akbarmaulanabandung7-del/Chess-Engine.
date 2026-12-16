@@ -1,6 +1,7 @@
 #ifndef ACE_BOARD_H
 #define ACE_BOARD_H
 
+#include <iostream>
 #include "bitboard.h"
 
 namespace ACE {
@@ -40,8 +41,9 @@ struct Board {
     }
 };
 
-// Initialize standard chess starting position
 void initializeBoard(Board& board);
+
+void printBoard(const Board& board);
 
 }
 
