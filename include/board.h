@@ -1,3 +1,4 @@
+
 #ifndef ACE_BOARD_H
 #define ACE_BOARD_H
 
@@ -31,10 +32,8 @@ struct Move {
 };
 
 struct Board {
-
     Bitboard pieces[COLOR_NB][PIECE_TYPE_NB]{};
 
-    // -1 berarti tidak ada target en passant
     int enPassantSquare = -1;
 
     Bitboard occupied(Color color) const {
@@ -57,6 +56,12 @@ void printBoard(const Board& board);
 
 std::vector<Move> generatePawnMoves(
     const Board& board,
+    Color color
+);
+
+bool makeMove(
+    Board& board,
+    Move move,
     Color color
 );
 
