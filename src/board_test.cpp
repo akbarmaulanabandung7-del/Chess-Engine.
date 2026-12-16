@@ -4,48 +4,40 @@
 int main() {
     ACE::Board board{};
 
-    // Pion putih di a7
+    // Pion putih di e5
     board.pieces[ACE::WHITE][ACE::PAWN] =
-        ACE::bit(ACE::A7);
+        ACE::bit(ACE::E5);
+
+    // Pion hitam baru saja bergerak ke d5
+    board.pieces[ACE::BLACK][ACE::PAWN] =
+        ACE::bit(ACE::D5);
+
+    // Target En Passant adalah d6
+    board.enPassantSquare = ACE::D6;
 
     auto moves = ACE::generatePawnMoves(
         board, ACE::WHITE
     );
 
-    std::cout << "=== ACE PAWN PROMOTION TEST ===\n";
+    bool found = false;
 
-    int promotionCount = 0;
+    std::cout << "=== ACE EN PASSANT TEST ===\n";
 
     for (const auto& move : moves) {
-        if (move.promotion != ACE::PIECE_TYPE_NB) {
-            promotionCount++;
+        if (move.from == ACE::E5 &&
+            move.to == ACE::D6 &&
+            move.enPassant) {
 
-            std::cout << "Promotion detected: ";
-
-            switch (move.promotion) {
-                case ACE::QUEEN:
-                    std::cout << "QUEEN\n";
-                    break;
-                case ACE::ROOK:
-                    std::cout << "ROOK\n";
-                    break;
-                case ACE::BISHOP:
-                    std::cout << "BISHOP\n";
-                    break;
-                case ACE::KNIGHT:
-                    std::cout << "KNIGHT\n";
-                    break;
-                default:
-                    break;
-            }
+            found = true;
+            std::cout << "En Passant detected!\n";
         }
     }
 
-    if (promotionCount == 4) {
-        std::cout << "PAWN PROMOTION TEST PASSED!\n";
+    if (found) {
+        std::cout << "EN PASSANT TEST PASSED!\n";
         return 0;
     }
 
-    std::cerr << "PAWN PROMOTION TEST FAILED!\n";
+    std::cerr << "EN PASSANT TEST FAILED!\n";
     return 1;
 }
