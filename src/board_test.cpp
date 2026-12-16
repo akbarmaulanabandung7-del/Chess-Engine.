@@ -4,14 +4,20 @@
 
 int main() {
     ACE::Board board{};
-    ACE::initializeBoard(board);
 
-    std::cout << "=== ACE MAKE MOVE TEST ===\n";
+    // Siapkan posisi untuk pengujian
+    board.pieces[ACE::WHITE][ACE::PAWN] =
+        ACE::bit(ACE::E4);
 
-    // Pindahkan pion putih e2 ke e4
+    board.pieces[ACE::BLACK][ACE::PAWN] =
+        ACE::bit(ACE::D5);
+
+    std::cout << "=== ACE CAPTURE TEST ===\n";
+
+    // Pion putih menangkap pion hitam
     ACE::Move move{
-        ACE::E2,
-        ACE::E4
+        ACE::E4,
+        ACE::D5
     };
 
     bool success = ACE::makeMove(
@@ -19,28 +25,29 @@ int main() {
     );
 
     if (!success) {
-        std::cerr << "MOVE FAILED!\n";
+        std::cerr << "CAPTURE FAILED!\n";
         return 1;
     }
 
+    bool whiteAtTarget =
+        board.pieces[ACE::WHITE][ACE::PAWN] &
+        ACE::bit(ACE::D5);
+
+    bool blackRemoved =
+        !(board.pieces[ACE::BLACK][ACE::PAWN] &
+          ACE::bit(ACE::D5));
+
     bool oldSquareEmpty =
         !(board.pieces[ACE::WHITE][ACE::PAWN] &
-          ACE::bit(ACE::E2));
+          ACE::bit(ACE::E4));
 
-    bool newSquareOccupied =
-        board.pieces[ACE::WHITE][ACE::PAWN] &
-        ACE::bit(ACE::E4);
-
-    bool epCorrect =
-        board.enPassantSquare == ACE::E3;
-
-    if (oldSquareEmpty && newSquareOccupied && epCorrect) {
-        std::cout << "Pawn moved: PASS\n";
-        std::cout << "En Passant target: PASS\n";
-        std::cout << "MAKE MOVE TEST PASSED!\n";
+    if (whiteAtTarget && blackRemoved && oldSquareEmpty) {
+        std::cout << "White pawn moved: PASS\n";
+        std::cout << "Black pawn captured: PASS\n";
+        std::cout << "CAPTURE TEST PASSED!\n";
         return 0;
     }
 
-    std::cerr << "MAKE MOVE TEST FAILED!\n";
+    std::cerr << "CAPTURE TEST FAILED!\n";
     return 1;
 }
