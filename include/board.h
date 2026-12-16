@@ -2,6 +2,7 @@
 #define ACE_BOARD_H
 
 #include <iostream>
+#include <vector>
 #include "bitboard.h"
 
 namespace ACE {
@@ -47,8 +48,12 @@ struct Board {
 };
 
 void initializeBoard(Board& board);
-
 void printBoard(const Board& board);
+
+std::vector<Move> generatePawnMoves(
+    const Board& board,
+    Color color
+);
 
 }
 
