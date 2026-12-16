@@ -22,6 +22,11 @@ enum PieceType {
     PIECE_TYPE_NB
 };
 
+struct Move {
+    int from;
+    int to;
+};
+
 struct Board {
 
     Bitboard pieces[COLOR_NB][PIECE_TYPE_NB]{};
