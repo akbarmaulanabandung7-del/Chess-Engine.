@@ -2,30 +2,36 @@
 #include "board.h"
 
 int main() {
-    ACE::Board board;
-    ACE::initializeBoard(board);
+    ACE::Board board{};
 
-    auto whiteMoves = ACE::generatePawnMoves(board, ACE::WHITE);
-    auto blackMoves = ACE::generatePawnMoves(board, ACE::BLACK);
+    // Posisi pengujian
+    board.pieces[ACE::WHITE][ACE::PAWN] = ACE::bit(ACE::E4);
+    board.pieces[ACE::BLACK][ACE::PAWN] = ACE::bit(ACE::D5) | ACE::bit(ACE::F5);
 
-    std::cout << "=== ACE PAWN MOVE TEST ===\n";
+    auto moves = ACE::generatePawnMoves(board, ACE::WHITE);
 
-    std::cout << "White pawn moves: "
-              << whiteMoves.size() << "\n";
+    std::cout << "=== ACE PAWN CAPTURE TEST ===\n";
 
-    std::cout << "Black pawn moves: "
-              << blackMoves.size() << "\n";
-
-    std::cout << "Total pawn moves: "
-              << whiteMoves.size() + blackMoves.size() << "\n";
-
-    if (whiteMoves.size() != 16 ||
-        blackMoves.size() != 16) {
-        std::cerr << "PAWN TEST FAILED!\n";
-        return 1;
+    for (const auto& move : moves) {
+        std::cout << move.from << " -> " << move.to << "\n";
     }
 
-    std::cout << "PAWN TEST PASSED!\n";
+    bool leftCapture = false;
+    bool rightCapture = false;
 
-    return 0;
+    for (const auto& move : moves) {
+        if (move.from == ACE::E4 && move.to == ACE::D5)
+            leftCapture = true;
+
+        if (move.from == ACE::E4 && move.to == ACE::F5)
+            rightCapture = true;
+    }
+
+    if (leftCapture && rightCapture) {
+        std::cout << "DIAGONAL CAPTURE TEST PASSED!\n";
+        return 0;
+    }
+
+    std::cerr << "DIAGONAL CAPTURE TEST FAILED!\n";
+    return 1;
 }
