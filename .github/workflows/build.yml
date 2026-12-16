@@ -1,0 +1,49 @@
+
+name: ACE - C++ Build
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Compile ACE
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++
+
+      - name: Create build directory
+        run: mkdir -p build
+
+      - name: Compile ACE
+        run: |
+          g++ src/main.cpp \
+            -o build/ace \
+            -O3 \
+            -std=c++17 \
+            -Wall \
+            -Wextra \
+            -Wpedantic
+
+      - name: Test executable
+        run: |
+          printf 'uci\nisready\nquit\n' | ./build/ace
+
+      - name: Upload ACE binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: ACE-Linux-Build
+          path: build/ace
