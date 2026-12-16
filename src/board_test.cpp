@@ -4,34 +4,48 @@
 int main() {
     ACE::Board board{};
 
-    // Posisi pengujian
-    board.pieces[ACE::WHITE][ACE::PAWN] = ACE::bit(ACE::E4);
-    board.pieces[ACE::BLACK][ACE::PAWN] = ACE::bit(ACE::D5) | ACE::bit(ACE::F5);
+    // Pion putih di a7
+    board.pieces[ACE::WHITE][ACE::PAWN] =
+        ACE::bit(ACE::A7);
 
-    auto moves = ACE::generatePawnMoves(board, ACE::WHITE);
+    auto moves = ACE::generatePawnMoves(
+        board, ACE::WHITE
+    );
 
-    std::cout << "=== ACE PAWN CAPTURE TEST ===\n";
+    std::cout << "=== ACE PAWN PROMOTION TEST ===\n";
 
-    for (const auto& move : moves) {
-        std::cout << move.from << " -> " << move.to << "\n";
-    }
-
-    bool leftCapture = false;
-    bool rightCapture = false;
+    int promotionCount = 0;
 
     for (const auto& move : moves) {
-        if (move.from == ACE::E4 && move.to == ACE::D5)
-            leftCapture = true;
+        if (move.promotion != ACE::PIECE_TYPE_NB) {
+            promotionCount++;
 
-        if (move.from == ACE::E4 && move.to == ACE::F5)
-            rightCapture = true;
+            std::cout << "Promotion detected: ";
+
+            switch (move.promotion) {
+                case ACE::QUEEN:
+                    std::cout << "QUEEN\n";
+                    break;
+                case ACE::ROOK:
+                    std::cout << "ROOK\n";
+                    break;
+                case ACE::BISHOP:
+                    std::cout << "BISHOP\n";
+                    break;
+                case ACE::KNIGHT:
+                    std::cout << "KNIGHT\n";
+                    break;
+                default:
+                    break;
+            }
+        }
     }
 
-    if (leftCapture && rightCapture) {
-        std::cout << "DIAGONAL CAPTURE TEST PASSED!\n";
+    if (promotionCount == 4) {
+        std::cout << "PAWN PROMOTION TEST PASSED!\n";
         return 0;
     }
 
-    std::cerr << "DIAGONAL CAPTURE TEST FAILED!\n";
+    std::cerr << "PAWN PROMOTION TEST FAILED!\n";
     return 1;
 }
