@@ -26,6 +26,7 @@ enum PieceType {
 struct Move {
     int from;
     int to;
+    PieceType promotion = PIECE_TYPE_NB;
 };
 
 struct Board {
