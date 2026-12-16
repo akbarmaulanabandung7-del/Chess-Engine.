@@ -4,25 +4,28 @@
 int main() {
 
     ACE::Board board;
-
     ACE::initializeBoard(board);
 
-    std::cout << "============================\n";
-    std::cout << "    AKBAR CHESS ENGINE\n";
-    std::cout << "============================\n";
+    std::cout << "=== AKBAR CHESS ENGINE ===\n";
 
     ACE::printBoard(board);
 
-    std::cout << "White pieces: "
-              << __builtin_popcountll(board.occupied(ACE::WHITE))
-              << "\n";
+    auto whiteMoves = ACE::generatePawnMoves(
+        board, ACE::WHITE
+    );
 
-    std::cout << "Black pieces: "
-              << __builtin_popcountll(board.occupied(ACE::BLACK))
-              << "\n";
+    auto blackMoves = ACE::generatePawnMoves(
+        board, ACE::BLACK
+    );
 
-    std::cout << "Total pieces: "
-              << __builtin_popcountll(board.allOccupied())
+    std::cout << "White pawn moves: "
+              << whiteMoves.size() << "\n";
+
+    std::cout << "Black pawn moves: "
+              << blackMoves.size() << "\n";
+
+    std::cout << "Total pawn moves: "
+              << whiteMoves.size() + blackMoves.size()
               << "\n";
 
     return 0;
