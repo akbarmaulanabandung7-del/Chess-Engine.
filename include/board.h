@@ -1,0 +1,45 @@
+
+#ifndef ACE_BOARD_H
+#define ACE_BOARD_H
+
+#include "bitboard.h"
+
+namespace ACE {
+
+enum Color {
+    WHITE,
+    BLACK,
+    COLOR_NB
+};
+
+enum PieceType {
+    PAWN,
+    KNIGHT,
+    BISHOP,
+    ROOK,
+    QUEEN,
+    KING,
+    PIECE_TYPE_NB
+};
+
+struct Board {
+
+    Bitboard pieces[COLOR_NB][PIECE_TYPE_NB]{};
+
+    Bitboard occupied(Color color) const {
+        Bitboard result = 0;
+
+        for (int p = 0; p < PIECE_TYPE_NB; ++p)
+            result |= pieces[color][p];
+
+        return result;
+    }
+
+    Bitboard allOccupied() const {
+        return occupied(WHITE) | occupied(BLACK);
+    }
+};
+
+}
+
+#endif
