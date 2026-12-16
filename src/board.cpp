@@ -1,10 +1,10 @@
+
 #include <iostream>
 #include "board.h"
 
 namespace ACE {
 
 void initializeBoard(Board& board) {
-
     board = Board{};
 
     // WHITE
@@ -25,7 +25,6 @@ void initializeBoard(Board& board) {
 }
 
 void printBoard(const Board& board) {
-
     const char symbols[COLOR_NB][PIECE_TYPE_NB] = {
         {'P', 'N', 'B', 'R', 'Q', 'K'},
         {'p', 'n', 'b', 'r', 'q', 'k'}
@@ -34,17 +33,14 @@ void printBoard(const Board& board) {
     std::cout << "\n";
 
     for (int rank = 7; rank >= 0; --rank) {
-
         std::cout << rank + 1 << "  ";
 
         for (int file = 0; file < 8; ++file) {
-
             int square = rank * 8 + file;
             char symbol = '.';
 
             for (int color = 0; color < COLOR_NB; ++color) {
                 for (int piece = 0; piece < PIECE_TYPE_NB; ++piece) {
-
                     if (board.pieces[color][piece] & bit(square)) {
                         symbol = symbols[color][piece];
                     }
@@ -58,6 +54,104 @@ void printBoard(const Board& board) {
     }
 
     std::cout << "   a b c d e f g h\n\n";
+}
+
+bool makeMove(Board& board, Move move, Color color) {
+    if (move.from < 0 || move.from >= 64 ||
+        move.to < 0 || move.to >= 64 ||
+        move.from == move.to) {
+        return false;
+    }
+
+    Bitboard fromBit = bit(move.from);
+    Bitboard toBit = bit(move.to);
+
+    int movingPiece = -1;
+
+    for (int piece = 0; piece < PIECE_TYPE_NB; ++piece) {
+        if (board.pieces[color][piece] & fromBit) {
+            movingPiece = piece;
+            break;
+        }
+    }
+
+    if (movingPiece == -1) {
+        return false;
+    }
+
+    Color enemy = (color == WHITE) ? BLACK : WHITE;
+
+    if (board.occupied(color) & toBit) {
+        return false;
+    }
+
+    int capturedSquare = move.to;
+
+    if (move.enPassant) {
+        if (movingPiece != PAWN ||
+            move.to != board.enPassantSquare ||
+            (board.allOccupied() & toBit)) {
+            return false;
+        }
+
+        capturedSquare = move.to -
+            ((color == WHITE) ? 8 : -8);
+
+        if (capturedSquare < 0 || capturedSquare >= 64 ||
+            !(board.pieces[enemy][PAWN] & bit(capturedSquare))) {
+            return false;
+        }
+    }
+
+    int capturedPiece = -1;
+
+    for (int piece = 0; piece < PIECE_TYPE_NB; ++piece) {
+        if (board.pieces[enemy][piece] & bit(capturedSquare)) {
+            capturedPiece = piece;
+            break;
+        }
+    }
+
+    if (move.enPassant && capturedPiece != PAWN) {
+        return false;
+    }
+
+    if (move.promotion != PIECE_TYPE_NB) {
+        if (movingPiece != PAWN ||
+            (move.promotion != QUEEN &&
+             move.promotion != ROOK &&
+             move.promotion != BISHOP &&
+             move.promotion != KNIGHT) ||
+            rankOf(move.to) != ((color == WHITE) ? 7 : 0)) {
+            return false;
+        }
+    }
+
+    // Remove captured piece
+    if (capturedPiece != -1) {
+        board.pieces[enemy][capturedPiece] &=
+            ~bit(capturedSquare);
+    }
+
+    // Move piece
+    board.pieces[color][movingPiece] &= ~fromBit;
+
+    if (move.promotion != PIECE_TYPE_NB) {
+        board.pieces[color][move.promotion] |= toBit;
+    } else {
+        board.pieces[color][movingPiece] |= toBit;
+    }
+
+    // Update en passant target
+    board.enPassantSquare = -1;
+
+    if (movingPiece == PAWN &&
+        std::abs(move.to - move.from) == 16) {
+        board.enPassantSquare =
+            (move.from + move.to) / 2;
+    }
+
+    return true;
 }
 
 }
