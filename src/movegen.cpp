@@ -7,17 +7,23 @@ void addPawnMove(
     std::vector<Move>& moves,
     int from,
     int to,
-    Color color
+    Color color,
+    bool enPassant = false
 ) {
     int promotionRank = (color == WHITE) ? 7 : 0;
 
     if (rankOf(to) == promotionRank) {
-        moves.push_back({from, to, QUEEN});
-        moves.push_back({from, to, ROOK});
-        moves.push_back({from, to, BISHOP});
-        moves.push_back({from, to, KNIGHT});
+        moves.push_back({from, to, QUEEN, enPassant});
+        moves.push_back({from, to, ROOK, enPassant});
+        moves.push_back({from, to, BISHOP, enPassant});
+        moves.push_back({from, to, KNIGHT, enPassant});
     } else {
-        moves.push_back({from, to, PIECE_TYPE_NB});
+        moves.push_back({
+            from,
+            to,
+            PIECE_TYPE_NB,
+            enPassant
+        });
     }
 }
 
@@ -42,11 +48,13 @@ std::vector<Move> generatePawnMoves(
 
         int to = from + direction;
 
+        // Gerakan satu kotak
         if (to >= 0 && to < 64 &&
             !(occupied & bit(to))) {
 
             addPawnMove(moves, from, to, color);
 
+            // Gerakan dua kotak
             if (rankOf(from) == startRank) {
                 int doubleTo = from + direction * 2;
 
@@ -54,7 +62,8 @@ std::vector<Move> generatePawnMoves(
                     moves.push_back({
                         from,
                         doubleTo,
-                        PIECE_TYPE_NB
+                        PIECE_TYPE_NB,
+                        false
                     });
                 }
             }
@@ -65,6 +74,7 @@ std::vector<Move> generatePawnMoves(
         int captureLeft = from + direction - 1;
         int captureRight = from + direction + 1;
 
+        // Menangkap diagonal kiri
         if (file > 0 &&
             captureLeft >= 0 && captureLeft < 64 &&
             (enemies & bit(captureLeft))) {
@@ -72,11 +82,38 @@ std::vector<Move> generatePawnMoves(
             addPawnMove(moves, from, captureLeft, color);
         }
 
+        // Menangkap diagonal kanan
         if (file < 7 &&
             captureRight >= 0 && captureRight < 64 &&
             (enemies & bit(captureRight))) {
 
             addPawnMove(moves, from, captureRight, color);
+        }
+
+        // En Passant
+        int ep = board.enPassantSquare;
+
+        if (ep >= 0 && ep < 64) {
+
+            if (file > 0 && captureLeft == ep) {
+                if (!(occupied & bit(ep)) &&
+                    (enemies & bit(ep - direction))) {
+
+                    addPawnMove(
+                        moves, from, ep, color, true
+                    );
+                }
+            }
+
+            if (file < 7 && captureRight == ep) {
+                if (!(occupied & bit(ep)) &&
+                    (enemies & bit(ep - direction))) {
+
+                    addPawnMove(
+                        moves, from, ep, color, true
+                    );
+                }
+            }
         }
     }
 
