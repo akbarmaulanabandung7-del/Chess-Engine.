@@ -27,11 +27,15 @@ struct Move {
     int from;
     int to;
     PieceType promotion = PIECE_TYPE_NB;
+    bool enPassant = false;
 };
 
 struct Board {
 
     Bitboard pieces[COLOR_NB][PIECE_TYPE_NB]{};
+
+    // -1 berarti tidak ada target en passant
+    int enPassantSquare = -1;
 
     Bitboard occupied(Color color) const {
         Bitboard result = 0;
