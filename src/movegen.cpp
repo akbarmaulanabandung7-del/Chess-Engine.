@@ -164,10 +164,8 @@ std::vector<Move> generateBishopMoves(
     Bitboard occupied = board.allOccupied();
 
     const int directions[4][2] = {
-        { 1,  1},
-        { 1, -1},
-        {-1,  1},
-        {-1, -1}
+        { 1,  1}, { 1, -1},
+        {-1,  1}, {-1, -1}
     };
 
     while (bishops) {
@@ -186,17 +184,13 @@ std::vector<Move> generateBishopMoves(
 
                 int to = rank * 8 + file;
 
-                if (ownPieces & bit(to)) {
-                    break;
-                }
+                if (ownPieces & bit(to)) break;
 
                 moves.push_back({
                     from, to, PIECE_TYPE_NB, false
                 });
 
-                if (occupied & bit(to)) {
-                    break;
-                }
+                if (occupied & bit(to)) break;
 
                 file += direction[0];
                 rank += direction[1];
@@ -218,10 +212,8 @@ std::vector<Move> generateRookMoves(
     Bitboard occupied = board.allOccupied();
 
     const int directions[4][2] = {
-        { 1,  0},
-        {-1,  0},
-        { 0,  1},
-        { 0, -1}
+        { 1,  0}, {-1,  0},
+        { 0,  1}, { 0, -1}
     };
 
     while (rooks) {
@@ -240,17 +232,13 @@ std::vector<Move> generateRookMoves(
 
                 int to = rank * 8 + file;
 
-                if (ownPieces & bit(to)) {
-                    break;
-                }
+                if (ownPieces & bit(to)) break;
 
                 moves.push_back({
                     from, to, PIECE_TYPE_NB, false
                 });
 
-                if (occupied & bit(to)) {
-                    break;
-                }
+                if (occupied & bit(to)) break;
 
                 file += direction[0];
                 rank += direction[1];
@@ -268,37 +256,46 @@ std::vector<Move> generateQueenMoves(
 ) {
     std::vector<Move> moves;
 
-    std::vector<Move> rookMoves =
-        generateRookMoves(board, color);
+    Bitboard queens = board.pieces[color][QUEEN];
+    Bitboard ownPieces = board.occupied(color);
+    Bitboard occupied = board.allOccupied();
 
-    std::vector<Move> bishopMoves =
-        generateBishopMoves(board, color);
+    const int directions[8][2] = {
+        { 1,  0}, {-1,  0},
+        { 0,  1}, { 0, -1},
+        { 1,  1}, { 1, -1},
+        {-1,  1}, {-1, -1}
+    };
 
-    // Combine horizontal, vertical, and diagonal moves
-    moves.insert(
-        moves.end(),
-        rookMoves.begin(),
-        rookMoves.end()
-    );
+    while (queens) {
+        int from = __builtin_ctzll(queens);
+        queens &= queens - 1;
 
-    moves.insert(
-        moves.end(),
-        bishopMoves.begin(),
-        bishopMoves.end()
-    );
+        int fromFile = fileOf(from);
+        int fromRank = rankOf(from);
 
-    // Keep only moves originating from queens
-    moves.erase(
-        std::remove_if(
-            moves.begin(),
-            moves.end(),
-            [&](const Move& move) {
-                return !(board.pieces[color][QUEEN] &
-                         bit(move.from));
+        for (const auto& direction : directions) {
+            int file = fromFile + direction[0];
+            int rank = fromRank + direction[1];
+
+            while (file >= 0 && file < 8 &&
+                   rank >= 0 && rank < 8) {
+
+                int to = rank * 8 + file;
+
+                if (ownPieces & bit(to)) break;
+
+                moves.push_back({
+                    from, to, PIECE_TYPE_NB, false
+                });
+
+                if (occupied & bit(to)) break;
+
+                file += direction[0];
+                rank += direction[1];
             }
-        ),
-        moves.end()
-    );
+        }
+    }
 
     return moves;
 }
