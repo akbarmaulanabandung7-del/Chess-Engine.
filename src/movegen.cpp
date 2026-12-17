@@ -1,6 +1,7 @@
 
 #include "board.h"
 #include <vector>
+#include <cstdlib>
 
 namespace ACE {
 
@@ -299,7 +300,6 @@ std::vector<Move> generateQueenMoves(
     return moves;
 }
 
-// KING MOVE GENERATOR
 std::vector<Move> generateKingMoves(
     const Board& board,
     Color color
@@ -310,14 +310,10 @@ std::vector<Move> generateKingMoves(
     Bitboard ownPieces = board.occupied(color);
 
     const int directions[8][2] = {
-        { 1,  0},
-        {-1,  0},
-        { 0,  1},
-        { 0, -1},
-        { 1,  1},
-        { 1, -1},
-        {-1,  1},
-        {-1, -1}
+        { 1,  0}, {-1,  0},
+        { 0,  1}, { 0, -1},
+        { 1,  1}, { 1, -1},
+        {-1,  1}, {-1, -1}
     };
 
     while (kings) {
@@ -349,6 +345,127 @@ std::vector<Move> generateKingMoves(
     }
 
     return moves;
+}
+
+// ATTACK DETECTION
+bool isSquareAttacked(
+    const Board& board,
+    int square,
+    Color byColor
+) {
+    if (square < 0 || square >= 64) {
+        return false;
+    }
+
+    int targetFile = fileOf(square);
+    int targetRank = rankOf(square);
+
+    // Pawn attacks
+    Bitboard pawns = board.pieces[byColor][PAWN];
+
+    while (pawns) {
+        int from = __builtin_ctzll(pawns);
+        pawns &= pawns - 1;
+
+        int fileDifference = std::abs(
+            fileOf(from) - targetFile
+        );
+
+        int rankDifference = rankOf(from) - targetRank;
+
+        if (fileDifference == 1 &&
+            rankDifference ==
+            ((byColor == WHITE) ? -1 : 1)) {
+            return true;
+        }
+    }
+
+    // Knight attacks
+    Bitboard knights = board.pieces[byColor][KNIGHT];
+
+    const int knightOffsets[8][2] = {
+        { 1,  2}, { 2,  1},
+        { 2, -1}, { 1, -2},
+        {-1, -2}, {-2, -1},
+        {-2,  1}, {-1,  2}
+    };
+
+    for (const auto& offset : knightOffsets) {
+        int file = targetFile + offset[0];
+        int rank = targetRank + offset[1];
+
+        if (file < 0 || file >= 8 ||
+            rank < 0 || rank >= 8) {
+            continue;
+        }
+
+        int attackerSquare = rank * 8 + file;
+
+        if (knights & bit(attackerSquare)) {
+            return true;
+        }
+    }
+
+    // King attacks
+    Bitboard kings = board.pieces[byColor][KING];
+
+    while (kings) {
+        int from = __builtin_ctzll(kings);
+        kings &= kings - 1;
+
+        if (std::abs(fileOf(from) - targetFile) <= 1 &&
+            std::abs(rankOf(from) - targetRank) <= 1 &&
+            from != square) {
+            return true;
+        }
+    }
+
+    // Bishop, Rook and Queen attacks
+    const int directions[8][2] = {
+        { 1,  0}, {-1,  0},
+        { 0,  1}, { 0, -1},
+        { 1,  1}, { 1, -1},
+        {-1,  1}, {-1, -1}
+    };
+
+    Bitboard occupied = board.allOccupied();
+
+    for (int i = 0; i < 8; ++i) {
+        int file = targetFile + directions[i][0];
+        int rank = targetRank + directions[i][1];
+
+        while (file >= 0 && file < 8 &&
+               rank >= 0 && rank < 8) {
+
+            int current = rank * 8 + file;
+            Bitboard currentBit = bit(current);
+
+            if (occupied & currentBit) {
+                bool diagonal = (i >= 4);
+
+                if (board.pieces[byColor][QUEEN] & currentBit) {
+                    return true;
+                }
+
+                if (diagonal &&
+                    (board.pieces[byColor][BISHOP] & currentBit)) {
+                    return true;
+                }
+
+                if (!diagonal &&
+                    (board.pieces[byColor][ROOK] & currentBit)) {
+                    return true;
+                }
+
+                break;
+            }
+
+            file += directions[i][0];
+            rank += directions[i][1];
+        }
+    }
+
+    return false;
 }
 
 }
