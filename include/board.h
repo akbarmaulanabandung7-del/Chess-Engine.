@@ -3,6 +3,7 @@
 #define ACE_BOARD_H
 
 #include <iostream>
+#include <string>
 #include <vector>
 #include "bitboard.h"
 
@@ -75,6 +76,8 @@ std::vector<Move> generateLegalMoves(const Board&, Color);
 
 bool isCheckmate(const Board&, Color);
 bool isStalemate(const Board&, Color);
+bool loadFEN(Board& board, const std::string& fen);
+std::string generateFEN(const Board& board, Color sideToMove);
 
 }
 
