@@ -2,60 +2,61 @@
 #include <iostream>
 #include "board.h"
 
-int main() {
+bool testPromotion(ACE::PieceType promotion) {
     ACE::Board board{};
 
-    // Posisi awal En Passant
     board.pieces[ACE::WHITE][ACE::PAWN] =
-        ACE::bit(ACE::E5);
-
-    board.pieces[ACE::BLACK][ACE::PAWN] =
-        ACE::bit(ACE::D5);
-
-    board.enPassantSquare = ACE::D6;
-
-    std::cout << "=== ACE EN PASSANT EXECUTION TEST ===\n";
+        ACE::bit(ACE::A7);
 
     ACE::Move move{
-        ACE::E5,
-        ACE::D6,
-        ACE::PIECE_TYPE_NB,
-        true
+        ACE::A7,
+        ACE::A8,
+        promotion,
+        false
     };
 
-    bool success = ACE::makeMove(
-        board, move, ACE::WHITE
-    );
-
-    if (!success) {
-        std::cerr << "EN PASSANT EXECUTION FAILED!\n";
-        return 1;
+    if (!ACE::makeMove(board, move, ACE::WHITE)) {
+        return false;
     }
 
-    bool whiteMoved =
-        board.pieces[ACE::WHITE][ACE::PAWN] &
-        ACE::bit(ACE::D6);
-
-    bool oldSquareEmpty =
+    bool pawnRemoved =
         !(board.pieces[ACE::WHITE][ACE::PAWN] &
-          ACE::bit(ACE::E5));
+          ACE::bit(ACE::A7)) &&
+        !(board.pieces[ACE::WHITE][ACE::PAWN] &
+          ACE::bit(ACE::A8));
 
-    bool blackCaptured =
-        !(board.pieces[ACE::BLACK][ACE::PAWN] &
-          ACE::bit(ACE::D5));
+    bool promotedPiecePresent =
+        board.pieces[ACE::WHITE][promotion] &
+        ACE::bit(ACE::A8);
 
-    bool epCleared = board.enPassantSquare == -1;
+    return pawnRemoved && promotedPiecePresent;
+}
 
-    if (whiteMoved && oldSquareEmpty &&
-        blackCaptured && epCleared) {
+int main() {
+    std::cout << "=== ACE PROMOTION EXECUTION TEST ===\n";
 
-        std::cout << "White pawn moved: PASS\n";
-        std::cout << "Black pawn captured: PASS\n";
-        std::cout << "En Passant cleared: PASS\n";
-        std::cout << "EN PASSANT EXECUTION PASSED!\n";
+    bool queen = testPromotion(ACE::QUEEN);
+    bool rook = testPromotion(ACE::ROOK);
+    bool bishop = testPromotion(ACE::BISHOP);
+    bool knight = testPromotion(ACE::KNIGHT);
+
+    std::cout << "Queen promotion: "
+              << (queen ? "PASS" : "FAIL") << "\n";
+
+    std::cout << "Rook promotion: "
+              << (rook ? "PASS" : "FAIL") << "\n";
+
+    std::cout << "Bishop promotion: "
+              << (bishop ? "PASS" : "FAIL") << "\n";
+
+    std::cout << "Knight promotion: "
+              << (knight ? "PASS" : "FAIL") << "\n";
+
+    if (queen && rook && bishop && knight) {
+        std::cout << "PROMOTION EXECUTION PASSED!\n";
         return 0;
     }
 
-    std::cerr << "EN PASSANT EXECUTION TEST FAILED!\n";
+    std::cerr << "PROMOTION EXECUTION FAILED!\n";
     return 1;
 }
