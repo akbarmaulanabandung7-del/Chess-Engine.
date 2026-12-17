@@ -31,6 +31,7 @@ jobs:
             src/main.cpp \
             src/board.cpp \
             src/movegen.cpp \
+            src/search.cpp \
             -o build/ace \
             -O3 -std=c++17 \
             -Wall -Wextra -Wpedantic
@@ -58,6 +59,19 @@ jobs:
             -Wall -Wextra -Wpedantic
 
           ./build/uci_test
+
+      - name: Test search engine
+        run: |
+          g++ -Isrc -Iinclude \
+            src/search_test.cpp \
+            src/search.cpp \
+            src/board.cpp \
+            src/movegen.cpp \
+            -o build/search_test \
+            -O3 -std=c++17 \
+            -Wall -Wextra -Wpedantic
+
+          ./build/search_test
 
       - name: Upload ACE binary
         uses: actions/upload-artifact@v4
