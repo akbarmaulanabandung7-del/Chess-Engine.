@@ -2,61 +2,27 @@
 #include <iostream>
 #include "board.h"
 
-bool testPromotion(ACE::PieceType promotion) {
+int main() {
     ACE::Board board{};
 
-    board.pieces[ACE::WHITE][ACE::PAWN] =
-        ACE::bit(ACE::A7);
+    // Kuda putih di tengah papan: D4
+    board.pieces[ACE::WHITE][ACE::KNIGHT] =
+        ACE::bit(ACE::D4);
 
-    ACE::Move move{
-        ACE::A7,
-        ACE::A8,
-        promotion,
-        false
-    };
+    auto moves = ACE::generateKnightMoves(
+        board, ACE::WHITE
+    );
 
-    if (!ACE::makeMove(board, move, ACE::WHITE)) {
-        return false;
+    std::cout << "=== ACE KNIGHT MOVE TEST ===\n";
+    std::cout << "Knight position: D4\n";
+    std::cout << "Generated moves: "
+              << moves.size() << "\n";
+
+    if (moves.size() != 8) {
+        std::cerr << "KNIGHT MOVE TEST FAILED!\n";
+        return 1;
     }
 
-    bool pawnRemoved =
-        !(board.pieces[ACE::WHITE][ACE::PAWN] &
-          ACE::bit(ACE::A7)) &&
-        !(board.pieces[ACE::WHITE][ACE::PAWN] &
-          ACE::bit(ACE::A8));
-
-    bool promotedPiecePresent =
-        board.pieces[ACE::WHITE][promotion] &
-        ACE::bit(ACE::A8);
-
-    return pawnRemoved && promotedPiecePresent;
-}
-
-int main() {
-    std::cout << "=== ACE PROMOTION EXECUTION TEST ===\n";
-
-    bool queen = testPromotion(ACE::QUEEN);
-    bool rook = testPromotion(ACE::ROOK);
-    bool bishop = testPromotion(ACE::BISHOP);
-    bool knight = testPromotion(ACE::KNIGHT);
-
-    std::cout << "Queen promotion: "
-              << (queen ? "PASS" : "FAIL") << "\n";
-
-    std::cout << "Rook promotion: "
-              << (rook ? "PASS" : "FAIL") << "\n";
-
-    std::cout << "Bishop promotion: "
-              << (bishop ? "PASS" : "FAIL") << "\n";
-
-    std::cout << "Knight promotion: "
-              << (knight ? "PASS" : "FAIL") << "\n";
-
-    if (queen && rook && bishop && knight) {
-        std::cout << "PROMOTION EXECUTION PASSED!\n";
-        return 0;
-    }
-
-    std::cerr << "PROMOTION EXECUTION FAILED!\n";
-    return 1;
+    std::cout << "KNIGHT MOVE TEST PASSED!\n";
+    return 0;
 }
