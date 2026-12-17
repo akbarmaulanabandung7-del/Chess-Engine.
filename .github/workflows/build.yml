@@ -1,3 +1,4 @@
+
 name: ACE - C++ Build
 
 on:
@@ -45,6 +46,18 @@ jobs:
             -Wall -Wextra -Wpedantic
 
           ./build/board_test
+
+      - name: Test UCI moves
+        run: |
+          g++ -Isrc -Iinclude \
+            src/uci_test.cpp \
+            src/board.cpp \
+            src/movegen.cpp \
+            -o build/uci_test \
+            -O3 -std=c++17 \
+            -Wall -Wextra -Wpedantic
+
+          ./build/uci_test
 
       - name: Upload ACE binary
         uses: actions/upload-artifact@v4
