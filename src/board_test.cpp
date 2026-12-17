@@ -7,68 +7,52 @@ using namespace ACE;
 int main() {
     Board board{};
 
-    // Test 1: White pawn
-    board.pieces[WHITE][PAWN] = bit(D4);
+    // Test 1: White king is in check by black rook
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[BLACK][ROOK] = bit(E8);
 
-    if (!isSquareAttacked(board, C5, WHITE)) return 1;
-    if (!isSquareAttacked(board, E5, WHITE)) return 2;
-    if (isSquareAttacked(board, D5, WHITE)) return 3;
+    if (!isKingInCheck(board, WHITE)) return 1;
 
-    // Test 2: Black pawn
+    // Test 2: White king is not in check
+    board.pieces[BLACK][ROOK] = bit(A8);
+
+    if (isKingInCheck(board, WHITE)) return 2;
+
+    // Test 3: Black king is in check by white bishop
     board = Board{};
-    board.pieces[BLACK][PAWN] = bit(D5);
+    board.pieces[BLACK][KING] = bit(E8);
+    board.pieces[WHITE][BISHOP] = bit(B5);
 
-    if (!isSquareAttacked(board, C4, BLACK)) return 4;
-    if (!isSquareAttacked(board, E4, BLACK)) return 5;
+    if (!isKingInCheck(board, BLACK)) return 3;
 
-    // Test 3: Knight
-    board = Board{};
-    board.pieces[WHITE][KNIGHT] = bit(D4);
-
-    if (!isSquareAttacked(board, E6, WHITE)) return 6;
-    if (isSquareAttacked(board, E5, WHITE)) return 7;
-
-    // Test 4: Bishop
-    board = Board{};
-    board.pieces[WHITE][BISHOP] = bit(D4);
-
-    if (!isSquareAttacked(board, G7, WHITE)) return 8;
-
-    // Test 5: Bishop blocked
-    board.pieces[BLACK][PAWN] = bit(F6);
-
-    if (isSquareAttacked(board, G7, WHITE)) return 9;
-
-    // Test 6: Rook
-    board = Board{};
-    board.pieces[WHITE][ROOK] = bit(D4);
-
-    if (!isSquareAttacked(board, D8, WHITE)) return 10;
-
-    // Test 7: Rook blocked
-    board.pieces[BLACK][PAWN] = bit(D6);
-
-    if (isSquareAttacked(board, D8, WHITE)) return 11;
-
-    // Test 8: Queen
-    board = Board{};
-    board.pieces[WHITE][QUEEN] = bit(D4);
-
-    if (!isSquareAttacked(board, D8, WHITE)) return 12;
-    if (!isSquareAttacked(board, G7, WHITE)) return 13;
-
-    // Test 9: King
+    // Test 4: White king is in check by black knight
     board = Board{};
     board.pieces[WHITE][KING] = bit(D4);
+    board.pieces[BLACK][KNIGHT] = bit(E6);
 
-    if (!isSquareAttacked(board, E5, WHITE)) return 14;
-    if (isSquareAttacked(board, F6, WHITE)) return 15;
+    if (!isKingInCheck(board, WHITE)) return 4;
 
-    // Test 10: Invalid square
-    if (isSquareAttacked(board, -1, WHITE)) return 16;
-    if (isSquareAttacked(board, 64, WHITE)) return 17;
+    // Test 5: White king is in check by black pawn
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E4);
+    board.pieces[BLACK][PAWN] = bit(D5);
 
-    std::cout << "All attack detection tests passed!\n";
+    if (!isKingInCheck(board, WHITE)) return 5;
+
+    // Test 6: King is not in check when attack is blocked
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[BLACK][ROOK] = bit(E8);
+    board.pieces[WHITE][PAWN] = bit(E4);
+
+    if (isKingInCheck(board, WHITE)) return 6;
+
+    // Test 7: Invalid position without a king
+    board = Board{};
+
+    if (isKingInCheck(board, WHITE)) return 7;
+
+    std::cout << "All king check tests passed!\n";
 
     return 0;
 }
