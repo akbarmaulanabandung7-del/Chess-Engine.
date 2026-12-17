@@ -45,6 +45,7 @@ struct Board {
 
     int halfmoveClock = 0;
     int fullmoveNumber = 1;
+    Color sideToMove = WHITE;
 
     Bitboard occupied(Color color) const {
         Bitboard result = 0;
