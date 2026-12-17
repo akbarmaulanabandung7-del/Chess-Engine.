@@ -249,7 +249,6 @@ std::vector<Move> generateRookMoves(
     return moves;
 }
 
-// QUEEN MOVE GENERATOR
 std::vector<Move> generateQueenMoves(
     const Board& board,
     Color color
@@ -294,6 +293,58 @@ std::vector<Move> generateQueenMoves(
                 file += direction[0];
                 rank += direction[1];
             }
+        }
+    }
+
+    return moves;
+}
+
+// KING MOVE GENERATOR
+std::vector<Move> generateKingMoves(
+    const Board& board,
+    Color color
+) {
+    std::vector<Move> moves;
+
+    Bitboard kings = board.pieces[color][KING];
+    Bitboard ownPieces = board.occupied(color);
+
+    const int directions[8][2] = {
+        { 1,  0},
+        {-1,  0},
+        { 0,  1},
+        { 0, -1},
+        { 1,  1},
+        { 1, -1},
+        {-1,  1},
+        {-1, -1}
+    };
+
+    while (kings) {
+        int from = __builtin_ctzll(kings);
+        kings &= kings - 1;
+
+        int fromFile = fileOf(from);
+        int fromRank = rankOf(from);
+
+        for (const auto& direction : directions) {
+            int file = fromFile + direction[0];
+            int rank = fromRank + direction[1];
+
+            if (file < 0 || file >= 8 ||
+                rank < 0 || rank >= 8) {
+                continue;
+            }
+
+            int to = rank * 8 + file;
+
+            if (ownPieces & bit(to)) {
+                continue;
+            }
+
+            moves.push_back({
+                from, to, PIECE_TYPE_NB, false
+            });
         }
     }
 
