@@ -101,8 +101,18 @@ bool makeMove(
     Color color
 );
 
-// LEGAL MOVE GENERATION
 std::vector<Move> generateLegalMoves(
+    const Board& board,
+    Color color
+);
+
+// GAME END DETECTION
+bool isCheckmate(
+    const Board& board,
+    Color color
+);
+
+bool isStalemate(
     const Board& board,
     Color color
 );
