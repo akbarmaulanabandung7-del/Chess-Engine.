@@ -70,25 +70,18 @@ std::vector<Move> generatePawnMoves(
         if (file > 0 &&
             captureLeft >= 0 && captureLeft < 64 &&
             (enemies & bit(captureLeft))) {
-
             addPawnMove(moves, from, captureLeft, color);
         }
 
         if (file < 7 &&
             captureRight >= 0 && captureRight < 64 &&
             (enemies & bit(captureRight))) {
-
             addPawnMove(moves, from, captureRight, color);
         }
 
-        // En Passant validation
         int ep = board.enPassantSquare;
-
-        int expectedTargetRank =
-            (color == WHITE) ? 5 : 2;
-
-        int expectedPawnRank =
-            (color == WHITE) ? 4 : 3;
+        int expectedTargetRank = (color == WHITE) ? 5 : 2;
+        int expectedPawnRank = (color == WHITE) ? 4 : 3;
 
         if (ep >= 0 && ep < 64 &&
             rankOf(ep) == expectedTargetRank &&
@@ -99,7 +92,6 @@ std::vector<Move> generatePawnMoves(
 
             if (capturedPawnSquare >= 0 &&
                 capturedPawnSquare < 64 &&
-                (enemies & bit(capturedPawnSquare)) &&
                 (board.pieces[enemy][PAWN] &
                  bit(capturedPawnSquare))) {
 
@@ -117,7 +109,6 @@ std::vector<Move> generatePawnMoves(
     return moves;
 }
 
-// KNIGHT MOVE GENERATOR
 std::vector<Move> generateKnightMoves(
     const Board& board,
     Color color
@@ -128,14 +119,10 @@ std::vector<Move> generateKnightMoves(
     Bitboard ownPieces = board.occupied(color);
 
     const int offsets[8][2] = {
-        { 1,  2},
-        { 2,  1},
-        { 2, -1},
-        { 1, -2},
-        {-1, -2},
-        {-2, -1},
-        {-2,  1},
-        {-1,  2}
+        { 1,  2}, { 2,  1},
+        { 2, -1}, { 1, -2},
+        {-1, -2}, {-2, -1},
+        {-2,  1}, {-1,  2}
     };
 
     while (knights) {
@@ -161,11 +148,62 @@ std::vector<Move> generateKnightMoves(
             }
 
             moves.push_back({
-                from,
-                to,
-                PIECE_TYPE_NB,
-                false
+                from, to, PIECE_TYPE_NB, false
             });
+        }
+    }
+
+    return moves;
+}
+
+// BISHOP MOVE GENERATOR
+std::vector<Move> generateBishopMoves(
+    const Board& board,
+    Color color
+) {
+    std::vector<Move> moves;
+
+    Bitboard bishops = board.pieces[color][BISHOP];
+    Bitboard ownPieces = board.occupied(color);
+
+    const int directions[4][2] = {
+        { 1,  1},
+        { 1, -1},
+        {-1,  1},
+        {-1, -1}
+    };
+
+    while (bishops) {
+        int from = __builtin_ctzll(bishops);
+        bishops &= bishops - 1;
+
+        int fromFile = fileOf(from);
+        int fromRank = rankOf(from);
+
+        for (const auto& direction : directions) {
+            int file = fromFile + direction[0];
+            int rank = fromRank + direction[1];
+
+            while (file >= 0 && file < 8 &&
+                   rank >= 0 && rank < 8) {
+
+                int to = rank * 8 + file;
+
+                if (ownPieces & bit(to)) {
+                    break;
+                }
+
+                moves.push_back({
+                    from, to, PIECE_TYPE_NB, false
+                });
+
+                if (board.allOccupied() & bit(to)) {
+                    break;
+                }
+
+                file += direction[0];
+                rank += direction[1];
+            }
         }
     }
 
