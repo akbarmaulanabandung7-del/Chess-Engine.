@@ -18,7 +18,11 @@ void check(const char* name, bool result) {
     }
 }
 
-bool hasMove(const std::vector<Move>& moves, int from, int to) {
+bool hasMove(
+    const std::vector<Move>& moves,
+    int from,
+    int to
+) {
     for (const Move& move : moves) {
         if (move.from == from && move.to == to) {
             return true;
@@ -101,12 +105,16 @@ int main() {
 
     check(
         "En passant capture",
-        makeMove(board, {E5, D6, PIECE_TYPE_NB, true}, WHITE) &&
+        makeMove(
+            board,
+            {E5, D6, PIECE_TYPE_NB, true},
+            WHITE
+        ) &&
         (board.pieces[WHITE][PAWN] & bit(D6)) &&
         !(board.pieces[BLACK][PAWN] & bit(D5))
     );
 
-    // 7. En passant target must be correct
+    // 7. Invalid en passant
     board = Board{};
     board.pieces[WHITE][KING] = bit(A1);
     board.pieces[BLACK][KING] = bit(H8);
@@ -116,7 +124,11 @@ int main() {
 
     check(
         "Invalid en passant target rejected",
-        !makeMove(board, {E5, D6, PIECE_TYPE_NB, true}, WHITE)
+        !makeMove(
+            board,
+            {E5, D6, PIECE_TYPE_NB, true},
+            WHITE
+        )
     );
 
     // 8. Generate legal moves
@@ -125,14 +137,15 @@ int main() {
     board.pieces[BLACK][KING] = bit(E8);
     board.pieces[WHITE][ROOK] = bit(A1);
 
-    std::vector<Move> moves = generateLegalMoves(board, WHITE);
+    std::vector<Move> moves =
+        generateLegalMoves(board, WHITE);
 
     check(
         "Legal rook move generated",
         hasMove(moves, A1, A2)
     );
 
-    // 9. Cannot generate a move that leaves king in check
+    // 9. Pinned rook
     board = Board{};
     board.pieces[WHITE][KING] = bit(E1);
     board.pieces[WHITE][ROOK] = bit(E2);
@@ -156,6 +169,212 @@ int main() {
     check(
         "King cannot capture enemy king",
         !hasMove(moves, A1, A2)
+    );
+
+    // 11. White kingside castling
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(H1);
+    board.pieces[BLACK][KING] = bit(A8);
+
+    check(
+        "White kingside castling",
+        makeMove(
+            board,
+            {E1, G1, PIECE_TYPE_NB, false, true},
+            WHITE
+        ) &&
+        (board.pieces[WHITE][KING] & bit(G1)) &&
+        (board.pieces[WHITE][ROOK] & bit(F1))
+    );
+
+    // 12. White queenside castling
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(A1);
+    board.pieces[BLACK][KING] = bit(H8);
+
+    check(
+        "White queenside castling",
+        makeMove(
+            board,
+            {E1, C1, PIECE_TYPE_NB, false, true},
+            WHITE
+        ) &&
+        (board.pieces[WHITE][KING] & bit(C1)) &&
+        (board.pieces[WHITE][ROOK] & bit(D1))
+    );
+
+    // 13. Black kingside castling
+    board = Board{};
+    board.pieces[BLACK][KING] = bit(E8);
+    board.pieces[BLACK][ROOK] = bit(H8);
+    board.pieces[WHITE][KING] = bit(A1);
+
+    check(
+        "Black kingside castling",
+        makeMove(
+            board,
+            {E8, G8, PIECE_TYPE_NB, false, true},
+            BLACK
+        ) &&
+        (board.pieces[BLACK][KING] & bit(G8)) &&
+        (board.pieces[BLACK][ROOK] & bit(F8))
+    );
+
+    // 14. Black queenside castling
+    board = Board{};
+    board.pieces[BLACK][KING] = bit(E8);
+    board.pieces[BLACK][ROOK] = bit(A8);
+    board.pieces[WHITE][KING] = bit(H1);
+
+    check(
+        "Black queenside castling",
+        makeMove(
+            board,
+            {E8, C8, PIECE_TYPE_NB, false, true},
+            BLACK
+        ) &&
+        (board.pieces[BLACK][KING] & bit(C8)) &&
+        (board.pieces[BLACK][ROOK] & bit(D8))
+    );
+
+    // 15. Castling blocked by another piece
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(H1);
+    board.pieces[WHITE][BISHOP] = bit(F1);
+    board.pieces[BLACK][KING] = bit(A8);
+
+    check(
+        "Castling blocked by piece",
+        !makeMove(
+            board,
+            {E1, G1, PIECE_TYPE_NB, false, true},
+            WHITE
+        )
+    );
+
+    // 16. Cannot castle while in check
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(H1);
+    board.pieces[BLACK][KING] = bit(A8);
+    board.pieces[BLACK][ROOK] = bit(E8);
+
+    check(
+        "Cannot castle while in check",
+        !makeMove(
+            board,
+            {E1, G1, PIECE_TYPE_NB, false, true},
+            WHITE
+        )
+    );
+
+    // 17. Cannot castle through attacked square
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(H1);
+    board.pieces[BLACK][KING] = bit(A8);
+    board.pieces[BLACK][ROOK] = bit(F8);
+
+    check(
+        "Cannot castle through attacked square",
+        !makeMove(
+            board,
+            {E1, G1, PIECE_TYPE_NB, false, true},
+            WHITE
+        )
+    );
+
+    // 18. Cannot castle without castling rights
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(H1);
+    board.pieces[BLACK][KING] = bit(A8);
+    board.whiteKingSide = false;
+
+    check(
+        "Cannot castle without rights",
+        !makeMove(
+            board,
+            {E1, G1, PIECE_TYPE_NB, false, true},
+            WHITE
+        )
+    );
+
+    // 19. Cannot castle without rook
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[BLACK][KING] = bit(A8);
+
+    check(
+        "Cannot castle without rook",
+        !makeMove(
+            board,
+            {E1, G1, PIECE_TYPE_NB, false, true},
+            WHITE
+        )
+    );
+
+    // 20. King move removes castling rights
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(H1);
+    board.pieces[BLACK][KING] = bit(A8);
+
+    bool kingMoved =
+        makeMove(board, {E1, E2}, WHITE) &&
+        makeMove(board, {E2, E1}, WHITE);
+
+    check(
+        "King move permanently removes castling rights",
+        kingMoved &&
+        !board.whiteKingSide &&
+        !board.whiteQueenSide
+    );
+
+    // 21. Rook move removes corresponding rights
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(H1);
+    board.pieces[BLACK][KING] = bit(A8);
+
+    bool rookMoved =
+        makeMove(board, {H1, H2}, WHITE) &&
+        makeMove(board, {H2, H1}, WHITE);
+
+    check(
+        "Rook move removes kingside castling right",
+        rookMoved &&
+        !board.whiteKingSide &&
+        board.whiteQueenSide
+    );
+
+    // 22. Capturing rook removes castling rights
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(H1);
+    board.pieces[BLACK][KING] = bit(A8);
+    board.pieces[BLACK][ROOK] = bit(H8);
+
+    check(
+        "Capturing rook removes castling right",
+        makeMove(board, {H8, H1}, BLACK) &&
+        !board.whiteKingSide
+    );
+
+    // 23. Castling move appears in legal moves
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(H1);
+    board.pieces[BLACK][KING] = bit(A8);
+
+    moves = generateLegalMoves(board, WHITE);
+
+    check(
+        "Castling generated as legal move",
+        hasMove(moves, E1, G1)
     );
 
     std::cout << "\n========================\n";
