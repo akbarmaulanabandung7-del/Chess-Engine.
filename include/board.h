@@ -84,14 +84,12 @@ std::vector<Move> generateKingMoves(
     Color color
 );
 
-// ATTACK DETECTION
 bool isSquareAttacked(
     const Board& board,
     int square,
     Color byColor
 );
 
-// KING CHECK DETECTION
 bool isKingInCheck(
     const Board& board,
     Color color
@@ -100,6 +98,12 @@ bool isKingInCheck(
 bool makeMove(
     Board& board,
     Move move,
+    Color color
+);
+
+// LEGAL MOVE GENERATION
+std::vector<Move> generateLegalMoves(
+    const Board& board,
     Color color
 );
 
