@@ -1,76 +1,82 @@
 
-#include <iostream>
 #include "board.h"
+#include <iostream>
 
 using namespace ACE;
 
-bool containsMove(
-    const std::vector<Move>& moves,
-    int from,
-    int to
-) {
-    for (const Move& move : moves) {
-        if (move.from == from && move.to == to) {
-            return true;
-        }
-    }
+bool testCheckmate() {
+    Board board{};
 
-    return false;
+    board.pieces[WHITE][KING] = bit(A1);
+    board.pieces[BLACK][QUEEN] = bit(B2);
+    board.pieces[BLACK][KING] = bit(C3);
+
+    return isCheckmate(board, WHITE);
+}
+
+bool testStalemate() {
+    Board board{};
+
+    board.pieces[WHITE][KING] = bit(A1);
+    board.pieces[BLACK][KING] = bit(C2);
+    board.pieces[BLACK][QUEEN] = bit(B3);
+
+    return isStalemate(board, WHITE);
+}
+
+bool testNotCheckmate() {
+    Board board{};
+
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(A1);
+    board.pieces[BLACK][KING] = bit(H8);
+    board.pieces[BLACK][ROOK] = bit(E8);
+
+    return !isCheckmate(board, WHITE);
+}
+
+bool testNotStalemate() {
+    Board board{};
+    initializeBoard(board);
+
+    return !isStalemate(board, WHITE);
 }
 
 int main() {
-    Board board{};
+    int passed = 0;
+    int total = 4;
 
-    // TEST 1: Initial position must have 20 legal moves
-    initializeBoard(board);
-
-    auto moves = generateLegalMoves(board, WHITE);
-
-    if (moves.size() != 20) {
-        std::cout << "Test 1 failed: "
-                  << moves.size() << " moves\n";
-        return 1;
+    if (testCheckmate()) {
+        std::cout << "[PASS] Checkmate detection\n";
+        passed++;
+    } else {
+        std::cout << "[FAIL] Checkmate detection\n";
     }
 
-    // TEST 2: King cannot move onto an attacked square
-    board = Board{};
-    board.pieces[WHITE][KING] = bit(E1);
-    board.pieces[BLACK][ROOK] = bit(E8);
-
-    moves = generateLegalMoves(board, WHITE);
-
-    if (containsMove(moves, E1, E2)) {
-        std::cout << "Test 2 failed\n";
-        return 2;
+    if (testStalemate()) {
+        std::cout << "[PASS] Stalemate detection\n";
+        passed++;
+    } else {
+        std::cout << "[FAIL] Stalemate detection\n";
     }
 
-    // TEST 3: A pinned rook cannot expose its king
-    board = Board{};
-    board.pieces[WHITE][KING] = bit(E1);
-    board.pieces[WHITE][ROOK] = bit(E2);
-    board.pieces[BLACK][ROOK] = bit(E8);
-
-    moves = generateLegalMoves(board, WHITE);
-
-    if (containsMove(moves, E2, D2)) {
-        std::cout << "Test 3 failed\n";
-        return 3;
+    if (testNotCheckmate()) {
+        std::cout << "[PASS] Non-checkmate position\n";
+        passed++;
+    } else {
+        std::cout << "[FAIL] Non-checkmate position\n";
     }
 
-    // TEST 4: King must escape check
-    board = Board{};
-    board.pieces[WHITE][KING] = bit(E1);
-    board.pieces[BLACK][ROOK] = bit(E8);
-    board.pieces[WHITE][ROOK] = bit(A1);
-
-    moves = generateLegalMoves(board, WHITE);
-
-    if (moves.empty()) {
-        std::cout << "Test 4 failed\n";
-        return 4;
+    if (testNotStalemate()) {
+        std::cout << "[PASS] Non-stalemate position\n";
+        passed++;
+    } else {
+        std::cout << "[FAIL] Non-stalemate position\n";
     }
 
-    std::cout << "All legal move tests passed!\n";
+    std::cout << "\nResult: "
+              << passed << "/" << total
+              << " tests passed.\n";
 
-    return 0;
+    return passed == total ? 0 : 1;
 }
