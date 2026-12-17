@@ -5,25 +5,25 @@
 int main() {
     ACE::Board board{};
 
-    // Bishop putih di D4
-    board.pieces[ACE::WHITE][ACE::BISHOP] =
+    // Rook putih di D4
+    board.pieces[ACE::WHITE][ACE::ROOK] =
         ACE::bit(ACE::D4);
 
-    auto moves = ACE::generateBishopMoves(
+    auto moves = ACE::generateRookMoves(
         board, ACE::WHITE
     );
 
-    std::cout << "=== ACE BISHOP MOVE TEST ===\n";
-    std::cout << "Bishop position: D4\n";
+    std::cout << "=== ACE ROOK MOVE TEST ===\n";
+    std::cout << "Rook position: D4\n";
     std::cout << "Generated moves: "
               << moves.size() << "\n";
 
-    // Bishop di D4 memiliki 13 langkah
-    if (moves.size() != 13) {
-        std::cerr << "BISHOP MOVE TEST FAILED!\n";
+    // Rook di D4 memiliki 14 langkah
+    if (moves.size() != 14) {
+        std::cerr << "ROOK MOVE TEST FAILED!\n";
         return 1;
     }
 
-    std::cout << "BISHOP MOVE TEST PASSED!\n";
+    std::cout << "ROOK MOVE TEST PASSED!\n";
     return 0;
 }
