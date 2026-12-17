@@ -5,19 +5,22 @@
 int main() {
     ACE::Board board{};
 
-    // Siapkan posisi untuk pengujian
+    // Posisi awal En Passant
     board.pieces[ACE::WHITE][ACE::PAWN] =
-        ACE::bit(ACE::E4);
+        ACE::bit(ACE::E5);
 
     board.pieces[ACE::BLACK][ACE::PAWN] =
         ACE::bit(ACE::D5);
 
-    std::cout << "=== ACE CAPTURE TEST ===\n";
+    board.enPassantSquare = ACE::D6;
 
-    // Pion putih menangkap pion hitam
+    std::cout << "=== ACE EN PASSANT EXECUTION TEST ===\n";
+
     ACE::Move move{
-        ACE::E4,
-        ACE::D5
+        ACE::E5,
+        ACE::D6,
+        ACE::PIECE_TYPE_NB,
+        true
     };
 
     bool success = ACE::makeMove(
@@ -25,29 +28,34 @@ int main() {
     );
 
     if (!success) {
-        std::cerr << "CAPTURE FAILED!\n";
+        std::cerr << "EN PASSANT EXECUTION FAILED!\n";
         return 1;
     }
 
-    bool whiteAtTarget =
+    bool whiteMoved =
         board.pieces[ACE::WHITE][ACE::PAWN] &
-        ACE::bit(ACE::D5);
-
-    bool blackRemoved =
-        !(board.pieces[ACE::BLACK][ACE::PAWN] &
-          ACE::bit(ACE::D5));
+        ACE::bit(ACE::D6);
 
     bool oldSquareEmpty =
         !(board.pieces[ACE::WHITE][ACE::PAWN] &
-          ACE::bit(ACE::E4));
+          ACE::bit(ACE::E5));
 
-    if (whiteAtTarget && blackRemoved && oldSquareEmpty) {
+    bool blackCaptured =
+        !(board.pieces[ACE::BLACK][ACE::PAWN] &
+          ACE::bit(ACE::D5));
+
+    bool epCleared = board.enPassantSquare == -1;
+
+    if (whiteMoved && oldSquareEmpty &&
+        blackCaptured && epCleared) {
+
         std::cout << "White pawn moved: PASS\n";
         std::cout << "Black pawn captured: PASS\n";
-        std::cout << "CAPTURE TEST PASSED!\n";
+        std::cout << "En Passant cleared: PASS\n";
+        std::cout << "EN PASSANT EXECUTION PASSED!\n";
         return 0;
     }
 
-    std::cerr << "CAPTURE TEST FAILED!\n";
+    std::cerr << "EN PASSANT EXECUTION TEST FAILED!\n";
     return 1;
 }
