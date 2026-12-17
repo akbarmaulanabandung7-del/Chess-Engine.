@@ -5,25 +5,25 @@
 int main() {
     ACE::Board board{};
 
-    // Rook putih di D4
-    board.pieces[ACE::WHITE][ACE::ROOK] =
+    // Queen putih di D4
+    board.pieces[ACE::WHITE][ACE::QUEEN] =
         ACE::bit(ACE::D4);
 
-    auto moves = ACE::generateRookMoves(
+    auto moves = ACE::generateQueenMoves(
         board, ACE::WHITE
     );
 
-    std::cout << "=== ACE ROOK MOVE TEST ===\n";
-    std::cout << "Rook position: D4\n";
+    std::cout << "=== ACE QUEEN MOVE TEST ===\n";
+    std::cout << "Queen position: D4\n";
     std::cout << "Generated moves: "
               << moves.size() << "\n";
 
-    // Rook di D4 memiliki 14 langkah
-    if (moves.size() != 14) {
-        std::cerr << "ROOK MOVE TEST FAILED!\n";
+    // Queen di D4 memiliki 27 langkah
+    if (moves.size() != 27) {
+        std::cerr << "QUEEN MOVE TEST FAILED!\n";
         return 1;
     }
 
-    std::cout << "ROOK MOVE TEST PASSED!\n";
+    std::cout << "QUEEN MOVE TEST PASSED!\n";
     return 0;
 }
