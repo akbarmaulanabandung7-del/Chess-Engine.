@@ -69,6 +69,11 @@ std::vector<Move> generateBishopMoves(
     Color color
 );
 
+std::vector<Move> generateRookMoves(
+    const Board& board,
+    Color color
+);
+
 bool makeMove(
     Board& board,
     Move move,
