@@ -104,17 +104,68 @@ std::vector<Move> generatePawnMoves(
                  bit(capturedPawnSquare))) {
 
                 if (file > 0 && captureLeft == ep) {
-                    addPawnMove(
-                        moves, from, ep, color, true
-                    );
+                    addPawnMove(moves, from, ep, color, true);
                 }
 
                 if (file < 7 && captureRight == ep) {
-                    addPawnMove(
-                        moves, from, ep, color, true
-                    );
+                    addPawnMove(moves, from, ep, color, true);
                 }
             }
+        }
+    }
+
+    return moves;
+}
+
+// KNIGHT MOVE GENERATOR
+std::vector<Move> generateKnightMoves(
+    const Board& board,
+    Color color
+) {
+    std::vector<Move> moves;
+
+    Bitboard knights = board.pieces[color][KNIGHT];
+    Bitboard ownPieces = board.occupied(color);
+
+    const int offsets[8][2] = {
+        { 1,  2},
+        { 2,  1},
+        { 2, -1},
+        { 1, -2},
+        {-1, -2},
+        {-2, -1},
+        {-2,  1},
+        {-1,  2}
+    };
+
+    while (knights) {
+        int from = __builtin_ctzll(knights);
+        knights &= knights - 1;
+
+        int fromFile = fileOf(from);
+        int fromRank = rankOf(from);
+
+        for (const auto& offset : offsets) {
+            int targetFile = fromFile + offset[0];
+            int targetRank = fromRank + offset[1];
+
+            if (targetFile < 0 || targetFile >= 8 ||
+                targetRank < 0 || targetRank >= 8) {
+                continue;
+            }
+
+            int to = targetRank * 8 + targetFile;
+
+            if (ownPieces & bit(to)) {
+                continue;
+            }
+
+            moves.push_back({
+                from,
+                to,
+                PIECE_TYPE_NB,
+                false
+            });
         }
     }
 
