@@ -74,6 +74,11 @@ std::vector<Move> generateRookMoves(
     Color color
 );
 
+std::vector<Move> generateQueenMoves(
+    const Board& board,
+    Color color
+);
+
 bool makeMove(
     Board& board,
     Move move,
