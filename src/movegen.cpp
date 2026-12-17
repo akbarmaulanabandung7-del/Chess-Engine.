@@ -53,10 +53,7 @@ std::vector<Move> generatePawnMoves(
 
                 if (!(occupied & bit(doubleTo))) {
                     moves.push_back({
-                        from,
-                        doubleTo,
-                        PIECE_TYPE_NB,
-                        false
+                        from, doubleTo, PIECE_TYPE_NB, false
                     });
                 }
             }
@@ -156,7 +153,6 @@ std::vector<Move> generateKnightMoves(
     return moves;
 }
 
-// BISHOP MOVE GENERATOR
 std::vector<Move> generateBishopMoves(
     const Board& board,
     Color color
@@ -165,6 +161,7 @@ std::vector<Move> generateBishopMoves(
 
     Bitboard bishops = board.pieces[color][BISHOP];
     Bitboard ownPieces = board.occupied(color);
+    Bitboard occupied = board.allOccupied();
 
     const int directions[4][2] = {
         { 1,  1},
@@ -197,7 +194,62 @@ std::vector<Move> generateBishopMoves(
                     from, to, PIECE_TYPE_NB, false
                 });
 
-                if (board.allOccupied() & bit(to)) {
+                if (occupied & bit(to)) {
+                    break;
+                }
+
+                file += direction[0];
+                rank += direction[1];
+            }
+        }
+    }
+
+    return moves;
+}
+
+// ROOK MOVE GENERATOR
+std::vector<Move> generateRookMoves(
+    const Board& board,
+    Color color
+) {
+    std::vector<Move> moves;
+
+    Bitboard rooks = board.pieces[color][ROOK];
+    Bitboard ownPieces = board.occupied(color);
+    Bitboard occupied = board.allOccupied();
+
+    const int directions[4][2] = {
+        { 1,  0},
+        {-1,  0},
+        { 0,  1},
+        { 0, -1}
+    };
+
+    while (rooks) {
+        int from = __builtin_ctzll(rooks);
+        rooks &= rooks - 1;
+
+        int fromFile = fileOf(from);
+        int fromRank = rankOf(from);
+
+        for (const auto& direction : directions) {
+            int file = fromFile + direction[0];
+            int rank = fromRank + direction[1];
+
+            while (file >= 0 && file < 8 &&
+                   rank >= 0 && rank < 8) {
+
+                int to = rank * 8 + file;
+
+                if (ownPieces & bit(to)) {
+                    break;
+                }
+
+                moves.push_back({
+                    from, to, PIECE_TYPE_NB, false
+                });
+
+                if (occupied & bit(to)) {
                     break;
                 }
 
