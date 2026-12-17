@@ -5,11 +5,7 @@
 
 namespace ACE {
 
-bool isPathClear(
-    const Board& board,
-    int from,
-    int to
-) {
+bool isPathClear(const Board& board, int from, int to) {
     int fileStep = 0;
     int rankStep = 0;
 
@@ -25,14 +21,11 @@ bool isPathClear(
     int file = fileOf(from) + fileStep;
     int rank = rankOf(from) + rankStep;
 
-    while (file != fileOf(to) ||
-           rank != rankOf(to)) {
-
+    while (file != fileOf(to) || rank != rankOf(to)) {
         int square = rank * 8 + file;
 
-        if (board.allOccupied() & bit(square)) {
+        if (board.allOccupied() & bit(square))
             return false;
-        }
 
         file += fileStep;
         rank += rankStep;
@@ -44,7 +37,6 @@ bool isPathClear(
 void initializeBoard(Board& board) {
     board = Board{};
 
-    // WHITE
     board.pieces[WHITE][ROOK] = bit(A1) | bit(H1);
     board.pieces[WHITE][KNIGHT] = bit(B1) | bit(G1);
     board.pieces[WHITE][BISHOP] = bit(C1) | bit(F1);
@@ -52,7 +44,6 @@ void initializeBoard(Board& board) {
     board.pieces[WHITE][KING] = bit(E1);
     board.pieces[WHITE][PAWN] = 0x000000000000FF00ULL;
 
-    // BLACK
     board.pieces[BLACK][ROOK] = bit(A8) | bit(H8);
     board.pieces[BLACK][KNIGHT] = bit(B8) | bit(G8);
     board.pieces[BLACK][BISHOP] = bit(C8) | bit(F8);
@@ -78,9 +69,8 @@ void printBoard(const Board& board) {
 
             for (int color = 0; color < COLOR_NB; ++color) {
                 for (int piece = 0; piece < PIECE_TYPE_NB; ++piece) {
-                    if (board.pieces[color][piece] & bit(square)) {
+                    if (board.pieces[color][piece] & bit(square))
                         symbol = symbols[color][piece];
-                    }
                 }
             }
 
@@ -96,21 +86,18 @@ void printBoard(const Board& board) {
 bool makeMove(Board& board, Move move, Color color) {
     if (move.from < 0 || move.from >= 64 ||
         move.to < 0 || move.to >= 64 ||
-        move.from == move.to) {
+        move.from == move.to)
         return false;
-    }
 
-    if (color != WHITE && color != BLACK) {
+    if (color != WHITE && color != BLACK)
         return false;
-    }
 
     if (move.promotion != PIECE_TYPE_NB &&
         move.promotion != QUEEN &&
         move.promotion != ROOK &&
         move.promotion != BISHOP &&
-        move.promotion != KNIGHT) {
+        move.promotion != KNIGHT)
         return false;
-    }
 
     Bitboard fromBit = bit(move.from);
     Bitboard toBit = bit(move.to);
@@ -124,20 +111,16 @@ bool makeMove(Board& board, Move move, Color color) {
         }
     }
 
-    if (movingPiece == -1) {
+    if (movingPiece == -1)
         return false;
-    }
 
     Color enemy = (color == WHITE) ? BLACK : WHITE;
 
-    if (board.occupied(color) & toBit) {
+    if (board.occupied(color) & toBit)
         return false;
-    }
 
-    // Raja lawan tidak boleh ditangkap.
-    if (board.pieces[enemy][KING] & toBit) {
+    if (board.pieces[enemy][KING] & toBit)
         return false;
-    }
 
     int fromFile = fileOf(move.from);
     int fromRank = rankOf(move.from);
@@ -150,9 +133,102 @@ bool makeMove(Board& board, Move move, Color color) {
     int capturedSquare = move.to;
     int capturedPiece = -1;
 
-    // Validasi gerakan berdasarkan jenis bidak.
-    switch (movingPiece) {
+    // CASTLING
+    if (move.castling) {
+        if (movingPiece != KING ||
+            move.promotion != PIECE_TYPE_NB ||
+            move.enPassant)
+            return false;
 
+        int homeRank = (color == WHITE) ? 0 : 7;
+        int kingStart = homeRank * 8 + 4;
+
+        if (move.from != kingStart)
+            return false;
+
+        bool kingSide = (move.to == homeRank * 8 + 6);
+        bool queenSide = (move.to == homeRank * 8 + 2);
+
+        if (!kingSide && !queenSide)
+            return false;
+
+        bool rights = false;
+        int rookFrom;
+        int rookTo;
+
+        if (color == WHITE) {
+            rights = kingSide
+                ? board.whiteKingSide
+                : board.whiteQueenSide;
+        } else {
+            rights = kingSide
+                ? board.blackKingSide
+                : board.blackQueenSide;
+        }
+
+        if (!rights)
+            return false;
+
+        rookFrom = homeRank * 8 + (kingSide ? 7 : 0);
+        rookTo = homeRank * 8 + (kingSide ? 5 : 3);
+
+        if (!(board.pieces[color][ROOK] & bit(rookFrom)))
+            return false;
+
+        if (kingSide) {
+            if (board.allOccupied() &
+                (bit(homeRank * 8 + 5) |
+                 bit(homeRank * 8 + 6)))
+                return false;
+        } else {
+            if (board.allOccupied() &
+                (bit(homeRank * 8 + 1) |
+                 bit(homeRank * 8 + 2) |
+                 bit(homeRank * 8 + 3)))
+                return false;
+        }
+
+        if (isKingInCheck(board, color))
+            return false;
+
+        Board transitBoard = board;
+        transitBoard.pieces[color][KING] &= ~bit(kingStart);
+        transitBoard.pieces[color][KING] |=
+            bit(homeRank * 8 + (kingSide ? 5 : 3));
+
+        if (isKingInCheck(transitBoard, color))
+            return false;
+
+        Board nextBoard = board;
+
+        nextBoard.pieces[color][KING] &= ~bit(kingStart);
+        nextBoard.pieces[color][KING] |= bit(move.to);
+
+        nextBoard.pieces[color][ROOK] &= ~bit(rookFrom);
+        nextBoard.pieces[color][ROOK] |= bit(rookTo);
+
+        if (color == WHITE) {
+            nextBoard.whiteKingSide = false;
+            nextBoard.whiteQueenSide = false;
+        } else {
+            nextBoard.blackKingSide = false;
+            nextBoard.blackQueenSide = false;
+        }
+
+        nextBoard.enPassantSquare = -1;
+
+        if (isKingInCheck(nextBoard, color))
+            return false;
+
+        board = nextBoard;
+        return true;
+    }
+
+    if (move.castling)
+        return false;
+
+    // PIECE MOVEMENT VALIDATION
+    switch (movingPiece) {
         case PAWN: {
             int direction = (color == WHITE) ? 1 : -1;
             int startRank = (color == WHITE) ? 1 : 6;
@@ -174,43 +250,35 @@ bool makeMove(Board& board, Move move, Color color) {
             if (move.enPassant) {
                 if (!diagonalCapture ||
                     move.to != board.enPassantSquare ||
-                    (board.allOccupied() & toBit)) {
+                    (board.allOccupied() & toBit))
                     return false;
-                }
 
-                capturedSquare =
-                    move.to - direction * 8;
+                capturedSquare = move.to - direction * 8;
 
                 if (!(board.pieces[enemy][PAWN] &
-                      bit(capturedSquare))) {
+                      bit(capturedSquare)))
                     return false;
-                }
             } else if (forwardOne) {
-                if (board.allOccupied() & toBit) {
+                if (board.allOccupied() & toBit)
                     return false;
-                }
             } else if (forwardTwo) {
                 int middle = move.from + direction * 8;
 
                 if ((board.allOccupied() & bit(middle)) ||
-                    (board.allOccupied() & toBit)) {
+                    (board.allOccupied() & toBit))
                     return false;
-                }
             } else if (diagonalCapture) {
-                if (!(board.occupied(enemy) & toBit)) {
+                if (!(board.occupied(enemy) & toBit))
                     return false;
-                }
             } else {
                 return false;
             }
 
-            bool reachingPromotion =
-                toRank == promotionRank;
+            bool reachingPromotion = toRank == promotionRank;
 
             if (reachingPromotion) {
-                if (move.promotion == PIECE_TYPE_NB) {
+                if (move.promotion == PIECE_TYPE_NB)
                     return false;
-                }
             } else if (move.promotion != PIECE_TYPE_NB) {
                 return false;
             }
@@ -222,27 +290,24 @@ bool makeMove(Board& board, Move move, Color color) {
             if (!((fileDiff == 1 && rankDiff == 2) ||
                   (fileDiff == 2 && rankDiff == 1)) ||
                 move.promotion != PIECE_TYPE_NB ||
-                move.enPassant) {
+                move.enPassant)
                 return false;
-            }
             break;
 
         case BISHOP:
             if (fileDiff != rankDiff ||
                 move.promotion != PIECE_TYPE_NB ||
                 move.enPassant ||
-                !isPathClear(board, move.from, move.to)) {
+                !isPathClear(board, move.from, move.to))
                 return false;
-            }
             break;
 
         case ROOK:
             if (!((fileDiff == 0) != (rankDiff == 0)) ||
                 move.promotion != PIECE_TYPE_NB ||
                 move.enPassant ||
-                !isPathClear(board, move.from, move.to)) {
+                !isPathClear(board, move.from, move.to))
                 return false;
-            }
             break;
 
         case QUEEN:
@@ -251,54 +316,44 @@ bool makeMove(Board& board, Move move, Color color) {
                 (fileDiff == 0 && rankDiff == 0) ||
                 move.promotion != PIECE_TYPE_NB ||
                 move.enPassant ||
-                !isPathClear(board, move.from, move.to)) {
+                !isPathClear(board, move.from, move.to))
                 return false;
-            }
             break;
 
         case KING:
             if (fileDiff > 1 ||
                 rankDiff > 1 ||
                 move.promotion != PIECE_TYPE_NB ||
-                move.enPassant) {
+                move.enPassant)
                 return false;
-            }
             break;
 
         default:
             return false;
     }
 
-    // Cari bidak lawan yang ditangkap.
     for (int piece = 0; piece < PIECE_TYPE_NB; ++piece) {
-        if (board.pieces[enemy][piece] &
-            bit(capturedSquare)) {
+        if (board.pieces[enemy][piece] & bit(capturedSquare)) {
             capturedPiece = piece;
             break;
         }
     }
 
-    if (move.enPassant && capturedPiece != PAWN) {
+    if (move.enPassant && capturedPiece != PAWN)
         return false;
-    }
 
-    // Terapkan perubahan pada salinan board.
     Board nextBoard = board;
 
-    if (capturedPiece != -1) {
-        nextBoard.pieces[enemy][capturedPiece] &=
-            ~bit(capturedSquare);
-    }
+    if (capturedPiece != -1)
+        nextBoard.pieces[enemy][capturedPiece] &= ~bit(capturedSquare);
 
     nextBoard.pieces[color][movingPiece] &= ~fromBit;
 
-    if (move.promotion != PIECE_TYPE_NB) {
+    if (move.promotion != PIECE_TYPE_NB)
         nextBoard.pieces[color][move.promotion] |= toBit;
-    } else {
+    else
         nextBoard.pieces[color][movingPiece] |= toBit;
-    }
 
-    // Perbarui en passant.
     nextBoard.enPassantSquare = -1;
 
     if (movingPiece == PAWN &&
@@ -307,58 +362,74 @@ bool makeMove(Board& board, Move move, Color color) {
             (move.from + move.to) / 2;
     }
 
-    // Raja sendiri tidak boleh dibiarkan dalam kondisi check.
-    if (isKingInCheck(nextBoard, color)) {
-        return false;
+    // UPDATE CASTLING RIGHTS
+    if (movingPiece == KING) {
+        if (color == WHITE) {
+            nextBoard.whiteKingSide = false;
+            nextBoard.whiteQueenSide = false;
+        } else {
+            nextBoard.blackKingSide = false;
+            nextBoard.blackQueenSide = false;
+        }
     }
 
-    board = nextBoard;
+    if (movingPiece == ROOK) {
+        if (color == WHITE) {
+            if (move.from == A1)
+                nextBoard.whiteQueenSide = false;
+            if (move.from == H1)
+                nextBoard.whiteKingSide = false;
+        } else {
+            if (move.from == A8)
+                nextBoard.blackQueenSide = false;
+            if (move.from == H8)
+                nextBoard.blackKingSide = false;
+        }
+    }
 
+    if (capturedPiece == ROOK) {
+        if (enemy == WHITE) {
+            if (capturedSquare == A1)
+                nextBoard.whiteQueenSide = false;
+            if (capturedSquare == H1)
+                nextBoard.whiteKingSide = false;
+        } else {
+            if (capturedSquare == A8)
+                nextBoard.blackQueenSide = false;
+            if (capturedSquare == H8)
+                nextBoard.blackKingSide = false;
+        }
+    }
+
+    if (isKingInCheck(nextBoard, color))
+        return false;
+
+    board = nextBoard;
     return true;
 }
 
-// KING CHECK DETECTION
-bool isKingInCheck(
-    const Board& board,
-    Color color
-) {
+bool isKingInCheck(const Board& board, Color color) {
     Bitboard king = board.pieces[color][KING];
 
-    if (king == 0 || (king & (king - 1)) != 0) {
+    if (king == 0 || (king & (king - 1)) != 0)
         return false;
-    }
 
     int kingSquare = __builtin_ctzll(king);
-
     Color enemy = (color == WHITE) ? BLACK : WHITE;
 
-    return isSquareAttacked(
-        board,
-        kingSquare,
-        enemy
-    );
+    return isSquareAttacked(board, kingSquare, enemy);
 }
 
-// CHECKMATE DETECTION
-bool isCheckmate(
-    const Board& board,
-    Color color
-) {
-    if (!isKingInCheck(board, color)) {
+bool isCheckmate(const Board& board, Color color) {
+    if (!isKingInCheck(board, color))
         return false;
-    }
 
     return generateLegalMoves(board, color).empty();
 }
 
-// STALEMATE DETECTION
-bool isStalemate(
-    const Board& board,
-    Color color
-) {
-    if (isKingInCheck(board, color)) {
+bool isStalemate(const Board& board, Color color) {
+    if (isKingInCheck(board, color))
         return false;
-    }
 
     return generateLegalMoves(board, color).empty();
 }
