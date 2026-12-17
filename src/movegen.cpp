@@ -280,6 +280,7 @@ std::vector<Move> generateQueenMoves(
     return moves;
 }
 
+// KING MOVES + CASTLING
 std::vector<Move> generateKingMoves(
     const Board& board,
     Color color
@@ -298,6 +299,7 @@ std::vector<Move> generateKingMoves(
         int from = __builtin_ctzll(kings);
         kings &= kings - 1;
 
+        // Gerakan normal raja
         for (const auto& direction : directions) {
             int file = fileOf(from) + direction[0];
             int rank = rankOf(from) + direction[1];
@@ -314,6 +316,61 @@ std::vector<Move> generateKingMoves(
                     from, to, PIECE_TYPE_NB, false
                 });
             }
+        }
+
+        // CASTLING
+        int homeRank = (color == WHITE) ? 0 : 7;
+        int kingStart = homeRank * 8 + 4;
+
+        if (from != kingStart) {
+            continue;
+        }
+
+        bool kingSideRight =
+            (color == WHITE)
+            ? board.whiteKingSide
+            : board.blackKingSide;
+
+        int kingRookSquare = homeRank * 8 + 7;
+
+        if (kingSideRight &&
+            (board.pieces[color][ROOK] &
+             bit(kingRookSquare)) &&
+            !(board.allOccupied() &
+              (bit(homeRank * 8 + 5) |
+               bit(homeRank * 8 + 6)))) {
+
+            moves.push_back({
+                kingStart,
+                homeRank * 8 + 6,
+                PIECE_TYPE_NB,
+                false,
+                true
+            });
+        }
+
+        bool queenSideRight =
+            (color == WHITE)
+            ? board.whiteQueenSide
+            : board.blackQueenSide;
+
+        int queenRookSquare = homeRank * 8;
+
+        if (queenSideRight &&
+            (board.pieces[color][ROOK] &
+             bit(queenRookSquare)) &&
+            !(board.allOccupied() &
+              (bit(homeRank * 8 + 1) |
+               bit(homeRank * 8 + 2) |
+               bit(homeRank * 8 + 3)))) {
+
+            moves.push_back({
+                kingStart,
+                homeRank * 8 + 2,
+                PIECE_TYPE_NB,
+                false,
+                true
+            });
         }
     }
 
