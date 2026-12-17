@@ -127,27 +127,22 @@ std::vector<Move> generateKnightMoves(
         int from = __builtin_ctzll(knights);
         knights &= knights - 1;
 
-        int fromFile = fileOf(from);
-        int fromRank = rankOf(from);
-
         for (const auto& offset : offsets) {
-            int targetFile = fromFile + offset[0];
-            int targetRank = fromRank + offset[1];
+            int file = fileOf(from) + offset[0];
+            int rank = rankOf(from) + offset[1];
 
-            if (targetFile < 0 || targetFile >= 8 ||
-                targetRank < 0 || targetRank >= 8) {
+            if (file < 0 || file >= 8 ||
+                rank < 0 || rank >= 8) {
                 continue;
             }
 
-            int to = targetRank * 8 + targetFile;
+            int to = rank * 8 + file;
 
-            if (ownPieces & bit(to)) {
-                continue;
+            if (!(ownPieces & bit(to))) {
+                moves.push_back({
+                    from, to, PIECE_TYPE_NB, false
+                });
             }
-
-            moves.push_back({
-                from, to, PIECE_TYPE_NB, false
-            });
         }
     }
 
@@ -165,20 +160,16 @@ std::vector<Move> generateBishopMoves(
     Bitboard occupied = board.allOccupied();
 
     const int directions[4][2] = {
-        { 1,  1}, { 1, -1},
-        {-1,  1}, {-1, -1}
+        { 1, 1}, { 1, -1}, {-1, 1}, {-1, -1}
     };
 
     while (bishops) {
         int from = __builtin_ctzll(bishops);
         bishops &= bishops - 1;
 
-        int fromFile = fileOf(from);
-        int fromRank = rankOf(from);
-
         for (const auto& direction : directions) {
-            int file = fromFile + direction[0];
-            int rank = fromRank + direction[1];
+            int file = fileOf(from) + direction[0];
+            int rank = rankOf(from) + direction[1];
 
             while (file >= 0 && file < 8 &&
                    rank >= 0 && rank < 8) {
@@ -213,20 +204,16 @@ std::vector<Move> generateRookMoves(
     Bitboard occupied = board.allOccupied();
 
     const int directions[4][2] = {
-        { 1,  0}, {-1,  0},
-        { 0,  1}, { 0, -1}
+        {1, 0}, {-1, 0}, {0, 1}, {0, -1}
     };
 
     while (rooks) {
         int from = __builtin_ctzll(rooks);
         rooks &= rooks - 1;
 
-        int fromFile = fileOf(from);
-        int fromRank = rankOf(from);
-
         for (const auto& direction : directions) {
-            int file = fromFile + direction[0];
-            int rank = fromRank + direction[1];
+            int file = fileOf(from) + direction[0];
+            int rank = rankOf(from) + direction[1];
 
             while (file >= 0 && file < 8 &&
                    rank >= 0 && rank < 8) {
@@ -261,22 +248,17 @@ std::vector<Move> generateQueenMoves(
     Bitboard occupied = board.allOccupied();
 
     const int directions[8][2] = {
-        { 1,  0}, {-1,  0},
-        { 0,  1}, { 0, -1},
-        { 1,  1}, { 1, -1},
-        {-1,  1}, {-1, -1}
+        {1, 0}, {-1, 0}, {0, 1}, {0, -1},
+        {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
     };
 
     while (queens) {
         int from = __builtin_ctzll(queens);
         queens &= queens - 1;
 
-        int fromFile = fileOf(from);
-        int fromRank = rankOf(from);
-
         for (const auto& direction : directions) {
-            int file = fromFile + direction[0];
-            int rank = fromRank + direction[1];
+            int file = fileOf(from) + direction[0];
+            int rank = rankOf(from) + direction[1];
 
             while (file >= 0 && file < 8 &&
                    rank >= 0 && rank < 8) {
@@ -310,22 +292,17 @@ std::vector<Move> generateKingMoves(
     Bitboard ownPieces = board.occupied(color);
 
     const int directions[8][2] = {
-        { 1,  0}, {-1,  0},
-        { 0,  1}, { 0, -1},
-        { 1,  1}, { 1, -1},
-        {-1,  1}, {-1, -1}
+        {1, 0}, {-1, 0}, {0, 1}, {0, -1},
+        {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
     };
 
     while (kings) {
         int from = __builtin_ctzll(kings);
         kings &= kings - 1;
 
-        int fromFile = fileOf(from);
-        int fromRank = rankOf(from);
-
         for (const auto& direction : directions) {
-            int file = fromFile + direction[0];
-            int rank = fromRank + direction[1];
+            int file = fileOf(from) + direction[0];
+            int rank = rankOf(from) + direction[1];
 
             if (file < 0 || file >= 8 ||
                 rank < 0 || rank >= 8) {
@@ -334,13 +311,11 @@ std::vector<Move> generateKingMoves(
 
             int to = rank * 8 + file;
 
-            if (ownPieces & bit(to)) {
-                continue;
+            if (!(ownPieces & bit(to))) {
+                moves.push_back({
+                    from, to, PIECE_TYPE_NB, false
+                });
             }
-
-            moves.push_back({
-                from, to, PIECE_TYPE_NB, false
-            });
         }
     }
 
@@ -353,41 +328,29 @@ bool isSquareAttacked(
     int square,
     Color byColor
 ) {
-    if (square < 0 || square >= 64) {
-        return false;
-    }
+    if (square < 0 || square >= 64) return false;
 
     int targetFile = fileOf(square);
     int targetRank = rankOf(square);
 
-    // Pawn attacks
     Bitboard pawns = board.pieces[byColor][PAWN];
 
     while (pawns) {
         int from = __builtin_ctzll(pawns);
         pawns &= pawns - 1;
 
-        int fileDifference = std::abs(
-            fileOf(from) - targetFile
-        );
-
-        int rankDifference = rankOf(from) - targetRank;
-
-        if (fileDifference == 1 &&
-            rankDifference ==
+        if (std::abs(fileOf(from) - targetFile) == 1 &&
+            rankOf(from) - targetRank ==
             ((byColor == WHITE) ? -1 : 1)) {
             return true;
         }
     }
 
-    // Knight attacks
     Bitboard knights = board.pieces[byColor][KNIGHT];
 
     const int knightOffsets[8][2] = {
-        { 1,  2}, { 2,  1},
-        { 2, -1}, { 1, -2},
-        {-1, -2}, {-2, -1},
-        {-2,  1}, {-1,  2}
+        {1, 2}, {2, 1}, {2, -1}, {1, -2},
+        {-1, -2}, {-2, -1}, {-2, 1}, {-1, 2}
     };
 
     for (const auto& offset : knightOffsets) {
@@ -395,37 +358,27 @@ bool isSquareAttacked(
         int rank = targetRank + offset[1];
 
         if (file < 0 || file >= 8 ||
-            rank < 0 || rank >= 8) {
-            continue;
-        }
+            rank < 0 || rank >= 8) continue;
 
-        int attackerSquare = rank * 8 + file;
-
-        if (knights & bit(attackerSquare)) {
-            return true;
-        }
+        if (knights & bit(rank * 8 + file)) return true;
     }
 
-    // King attacks
     Bitboard kings = board.pieces[byColor][KING];
 
     while (kings) {
         int from = __builtin_ctzll(kings);
         kings &= kings - 1;
 
-        if (std::abs(fileOf(from) - targetFile) <= 1 &&
-            std::abs(rankOf(from) - targetRank) <= 1 &&
-            from != square) {
+        if (from != square &&
+            std::abs(fileOf(from) - targetFile) <= 1 &&
+            std::abs(rankOf(from) - targetRank) <= 1) {
             return true;
         }
     }
 
-    // Bishop, Rook and Queen attacks
     const int directions[8][2] = {
-        { 1,  0}, {-1,  0},
-        { 0,  1}, { 0, -1},
-        { 1,  1}, { 1, -1},
-        {-1,  1}, {-1, -1}
+        {1, 0}, {-1, 0}, {0, 1}, {0, -1},
+        {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
     };
 
     Bitboard occupied = board.allOccupied();
@@ -443,19 +396,16 @@ bool isSquareAttacked(
             if (occupied & currentBit) {
                 bool diagonal = (i >= 4);
 
-                if (board.pieces[byColor][QUEEN] & currentBit) {
+                if (board.pieces[byColor][QUEEN] & currentBit)
                     return true;
-                }
 
                 if (diagonal &&
-                    (board.pieces[byColor][BISHOP] & currentBit)) {
+                    (board.pieces[byColor][BISHOP] & currentBit))
                     return true;
-                }
 
                 if (!diagonal &&
-                    (board.pieces[byColor][ROOK] & currentBit)) {
+                    (board.pieces[byColor][ROOK] & currentBit))
                     return true;
-                }
 
                 break;
             }
@@ -466,6 +416,45 @@ bool isSquareAttacked(
     }
 
     return false;
+}
+
+// LEGAL MOVE GENERATION
+std::vector<Move> generateLegalMoves(
+    const Board& board,
+    Color color
+) {
+    std::vector<Move> pseudoMoves;
+
+    auto appendMoves = [&](std::vector<Move> pieceMoves) {
+        pseudoMoves.insert(
+            pseudoMoves.end(),
+            pieceMoves.begin(),
+            pieceMoves.end()
+        );
+    };
+
+    appendMoves(generatePawnMoves(board, color));
+    appendMoves(generateKnightMoves(board, color));
+    appendMoves(generateBishopMoves(board, color));
+    appendMoves(generateRookMoves(board, color));
+    appendMoves(generateQueenMoves(board, color));
+    appendMoves(generateKingMoves(board, color));
+
+    std::vector<Move> legalMoves;
+
+    for (const Move& move : pseudoMoves) {
+        Board testBoard = board;
+
+        if (!makeMove(testBoard, move, color)) {
+            continue;
+        }
+
+        if (!isKingInCheck(testBoard, color)) {
+            legalMoves.push_back(move);
+        }
+    }
+
+    return legalMoves;
 }
 
 }
