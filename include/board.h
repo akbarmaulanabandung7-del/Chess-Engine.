@@ -29,12 +29,18 @@ struct Move {
     int to;
     PieceType promotion = PIECE_TYPE_NB;
     bool enPassant = false;
+    bool castling = false;
 };
 
 struct Board {
     Bitboard pieces[COLOR_NB][PIECE_TYPE_NB]{};
 
     int enPassantSquare = -1;
+
+    bool whiteKingSide = true;
+    bool whiteQueenSide = true;
+    bool blackKingSide = true;
+    bool blackQueenSide = true;
 
     Bitboard occupied(Color color) const {
         Bitboard result = 0;
@@ -54,68 +60,21 @@ struct Board {
 void initializeBoard(Board& board);
 void printBoard(const Board& board);
 
-std::vector<Move> generatePawnMoves(
-    const Board& board,
-    Color color
-);
+std::vector<Move> generatePawnMoves(const Board&, Color);
+std::vector<Move> generateKnightMoves(const Board&, Color);
+std::vector<Move> generateBishopMoves(const Board&, Color);
+std::vector<Move> generateRookMoves(const Board&, Color);
+std::vector<Move> generateQueenMoves(const Board&, Color);
+std::vector<Move> generateKingMoves(const Board&, Color);
 
-std::vector<Move> generateKnightMoves(
-    const Board& board,
-    Color color
-);
+bool isSquareAttacked(const Board&, int square, Color byColor);
+bool isKingInCheck(const Board&, Color);
+bool makeMove(Board&, Move, Color);
 
-std::vector<Move> generateBishopMoves(
-    const Board& board,
-    Color color
-);
+std::vector<Move> generateLegalMoves(const Board&, Color);
 
-std::vector<Move> generateRookMoves(
-    const Board& board,
-    Color color
-);
-
-std::vector<Move> generateQueenMoves(
-    const Board& board,
-    Color color
-);
-
-std::vector<Move> generateKingMoves(
-    const Board& board,
-    Color color
-);
-
-bool isSquareAttacked(
-    const Board& board,
-    int square,
-    Color byColor
-);
-
-bool isKingInCheck(
-    const Board& board,
-    Color color
-);
-
-bool makeMove(
-    Board& board,
-    Move move,
-    Color color
-);
-
-std::vector<Move> generateLegalMoves(
-    const Board& board,
-    Color color
-);
-
-// GAME END DETECTION
-bool isCheckmate(
-    const Board& board,
-    Color color
-);
-
-bool isStalemate(
-    const Board& board,
-    Color color
-);
+bool isCheckmate(const Board&, Color);
+bool isStalemate(const Board&, Color);
 
 }
 
