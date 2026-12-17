@@ -1,9 +1,19 @@
 
 #include <iostream>
 #include <string>
+#include <sstream>
+#include "board.h"
+
+using namespace ACE;
 
 class AkbarChessEngine {
+private:
+    Board board;
+
 public:
+    AkbarChessEngine() {
+        newGame();
+    }
 
     void uci() {
         std::cout << "id name Akbar Chess Engine\n";
@@ -16,12 +26,50 @@ public:
     }
 
     void newGame() {
-        std::cout << "info string New game initialized\n";
+        initializeBoard(board);
+    }
+
+    void setPosition(const std::string& command) {
+        std::istringstream stream(command);
+        std::string token;
+
+        stream >> token;
+
+        if (!(stream >> token))
+            return;
+
+        if (token == "startpos") {
+            initializeBoard(board);
+            return;
+        }
+
+        if (token == "fen") {
+            std::string fen;
+            std::string part;
+
+            while (stream >> part) {
+                if (part == "moves")
+                    break;
+
+                if (!fen.empty())
+                    fen += " ";
+
+                fen += part;
+            }
+
+            if (!loadFEN(board, fen)) {
+                std::cout << "info string Invalid FEN\n";
+            }
+        }
     }
 
     void go() {
         std::cout << "info string Search not implemented\n";
         std::cout << "bestmove 0000\n";
+    }
+
+    void showBoard() {
+        printBoard(board);
     }
 };
 
@@ -30,32 +78,30 @@ int main() {
     std::string command;
 
     while (std::getline(std::cin, command)) {
+        std::istringstream stream(command);
+        std::string token;
 
-        if (command == "uci") {
+        stream >> token;
+
+        if (token == "uci") {
             engine.uci();
         }
-
-        else if (command == "isready") {
+        else if (token == "isready") {
             engine.isReady();
         }
-
-        else if (command == "ucinewgame") {
+        else if (token == "ucinewgame") {
             engine.newGame();
         }
-
-        else if (command.rfind("position", 0) == 0) {
-            // Board implementation coming soon.
+        else if (token == "position") {
+            engine.setPosition(command);
         }
-
-        else if (command.rfind("go", 0) == 0) {
+        else if (token == "go") {
             engine.go();
         }
-
-        else if (command == "stop") {
-            // Search control coming soon.
+        else if (token == "d") {
+            engine.showBoard();
         }
-
-        else if (command == "quit") {
+        else if (token == "quit") {
             break;
         }
     }
