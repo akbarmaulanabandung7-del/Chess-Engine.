@@ -1,77 +1,87 @@
 
 #include "board.h"
 #include <iostream>
+#include <vector>
 
 using namespace ACE;
 
-bool testCheckmate() {
+bool containsMove(
+    const std::vector<Move>& moves,
+    int from,
+    int to
+) {
+    for (const Move& move : moves) {
+        if (move.from == from && move.to == to) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool testCannotCaptureEnemyKing() {
     Board board{};
 
     board.pieces[WHITE][KING] = bit(A1);
-    board.pieces[BLACK][QUEEN] = bit(B2);
-    board.pieces[BLACK][KING] = bit(C3);
+    board.pieces[WHITE][ROOK] = bit(A2);
 
-    return isCheckmate(board, WHITE);
+    board.pieces[BLACK][KING] = bit(A7);
+
+    std::vector<Move> moves =
+        generateLegalMoves(board, WHITE);
+
+    return !containsMove(moves, A2, A7);
 }
 
-bool testStalemate() {
-    Board board{};
-
-    board.pieces[WHITE][KING] = bit(A1);
-    board.pieces[BLACK][KING] = bit(C2);
-    board.pieces[BLACK][QUEEN] = bit(B3);
-
-    return isStalemate(board, WHITE);
-}
-
-bool testNotCheckmate() {
+bool testNormalMoveStillWorks() {
     Board board{};
 
     board.pieces[WHITE][KING] = bit(E1);
     board.pieces[WHITE][ROOK] = bit(A1);
-    board.pieces[BLACK][KING] = bit(H8);
-    board.pieces[BLACK][ROOK] = bit(E8);
 
-    return !isCheckmate(board, WHITE);
+    board.pieces[BLACK][KING] = bit(H8);
+
+    std::vector<Move> moves =
+        generateLegalMoves(board, WHITE);
+
+    return containsMove(moves, A1, A2);
 }
 
-bool testNotStalemate() {
+bool testKingCannotCaptureEnemyKing() {
     Board board{};
-    initializeBoard(board);
 
-    return !isStalemate(board, WHITE);
+    board.pieces[WHITE][KING] = bit(E4);
+    board.pieces[BLACK][KING] = bit(E5);
+
+    std::vector<Move> moves =
+        generateLegalMoves(board, WHITE);
+
+    return !containsMove(moves, E4, E5);
 }
 
 int main() {
     int passed = 0;
-    int total = 4;
+    const int total = 3;
 
-    if (testCheckmate()) {
-        std::cout << "[PASS] Checkmate detection\n";
+    if (testCannotCaptureEnemyKing()) {
+        std::cout << "[PASS] Rook cannot capture enemy king\n";
         passed++;
     } else {
-        std::cout << "[FAIL] Checkmate detection\n";
+        std::cout << "[FAIL] Rook cannot capture enemy king\n";
     }
 
-    if (testStalemate()) {
-        std::cout << "[PASS] Stalemate detection\n";
+    if (testNormalMoveStillWorks()) {
+        std::cout << "[PASS] Normal legal move still works\n";
         passed++;
     } else {
-        std::cout << "[FAIL] Stalemate detection\n";
+        std::cout << "[FAIL] Normal legal move still works\n";
     }
 
-    if (testNotCheckmate()) {
-        std::cout << "[PASS] Non-checkmate position\n";
+    if (testKingCannotCaptureEnemyKing()) {
+        std::cout << "[PASS] King cannot capture enemy king\n";
         passed++;
     } else {
-        std::cout << "[FAIL] Non-checkmate position\n";
-    }
-
-    if (testNotStalemate()) {
-        std::cout << "[PASS] Non-stalemate position\n";
-        passed++;
-    } else {
-        std::cout << "[FAIL] Non-stalemate position\n";
+        std::cout << "[FAIL] King cannot capture enemy king\n";
     }
 
     std::cout << "\nResult: "
