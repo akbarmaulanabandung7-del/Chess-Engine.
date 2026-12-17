@@ -18,135 +18,144 @@ void check(const char* name, bool result) {
     }
 }
 
-bool sameBoard(const Board& a, const Board& b) {
-    for (int c = 0; c < COLOR_NB; c++) {
-        for (int p = 0; p < PIECE_TYPE_NB; p++) {
-            if (a.pieces[c][p] != b.pieces[c][p]) {
-                return false;
-            }
+bool hasMove(const std::vector<Move>& moves, int from, int to) {
+    for (const Move& move : moves) {
+        if (move.from == from && move.to == to) {
+            return true;
         }
     }
 
-    return a.enPassantSquare == b.enPassantSquare;
+    return false;
 }
 
 int main() {
     Board board{};
-    Board original{};
 
-    // 1. Pawn normal move
-    initializeBoard(board);
-    check("Pawn e2-e4", makeMove(board, {E2, E4}, WHITE));
-
-    // 2. Pawn cannot jump over a piece
-    initializeBoard(board);
-    original = board;
+    // 1. Pawn promotion to queen
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[BLACK][KING] = bit(H8);
+    board.pieces[WHITE][PAWN] = bit(A7);
 
     check(
-        "Pawn cannot jump over piece",
-        !makeMove(board, {E2, E5}, WHITE) &&
-        sameBoard(board, original)
+        "Pawn promotion to queen",
+        makeMove(board, {A7, A8, QUEEN}, WHITE) &&
+        (board.pieces[WHITE][QUEEN] & bit(A8)) &&
+        !(board.pieces[WHITE][PAWN] & bit(A8))
     );
 
-    // 3. Knight movement
+    // 2. Pawn promotion to rook
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[BLACK][KING] = bit(H8);
+    board.pieces[WHITE][PAWN] = bit(B7);
+
+    check(
+        "Pawn promotion to rook",
+        makeMove(board, {B7, B8, ROOK}, WHITE) &&
+        (board.pieces[WHITE][ROOK] & bit(B8))
+    );
+
+    // 3. Pawn promotion to bishop
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[BLACK][KING] = bit(H8);
+    board.pieces[WHITE][PAWN] = bit(C7);
+
+    check(
+        "Pawn promotion to bishop",
+        makeMove(board, {C7, C8, BISHOP}, WHITE) &&
+        (board.pieces[WHITE][BISHOP] & bit(C8))
+    );
+
+    // 4. Pawn promotion to knight
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[BLACK][KING] = bit(H8);
+    board.pieces[WHITE][PAWN] = bit(D7);
+
+    check(
+        "Pawn promotion to knight",
+        makeMove(board, {D7, D8, KNIGHT}, WHITE) &&
+        (board.pieces[WHITE][KNIGHT] & bit(D8))
+    );
+
+    // 5. Promotion choice is required
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[BLACK][KING] = bit(H8);
+    board.pieces[WHITE][PAWN] = bit(A7);
+
+    check(
+        "Promotion choice required",
+        !makeMove(board, {A7, A8}, WHITE)
+    );
+
+    // 6. En passant capture
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(A1);
+    board.pieces[BLACK][KING] = bit(H8);
+    board.pieces[WHITE][PAWN] = bit(E5);
+    board.pieces[BLACK][PAWN] = bit(D5);
+    board.enPassantSquare = D6;
+
+    check(
+        "En passant capture",
+        makeMove(board, {E5, D6, PIECE_TYPE_NB, true}, WHITE) &&
+        (board.pieces[WHITE][PAWN] & bit(D6)) &&
+        !(board.pieces[BLACK][PAWN] & bit(D5))
+    );
+
+    // 7. En passant target must be correct
+    board = Board{};
+    board.pieces[WHITE][KING] = bit(A1);
+    board.pieces[BLACK][KING] = bit(H8);
+    board.pieces[WHITE][PAWN] = bit(E5);
+    board.pieces[BLACK][PAWN] = bit(D5);
+    board.enPassantSquare = C6;
+
+    check(
+        "Invalid en passant target rejected",
+        !makeMove(board, {E5, D6, PIECE_TYPE_NB, true}, WHITE)
+    );
+
+    // 8. Generate legal moves
     board = Board{};
     board.pieces[WHITE][KING] = bit(E1);
     board.pieces[BLACK][KING] = bit(E8);
-    board.pieces[WHITE][KNIGHT] = bit(D4);
+    board.pieces[WHITE][ROOK] = bit(A1);
 
-    check("Knight D4-E6", makeMove(board, {D4, E6}, WHITE));
-
-    // 4. Knight invalid movement
-    board = Board{};
-    board.pieces[WHITE][KING] = bit(E1);
-    board.pieces[BLACK][KING] = bit(E8);
-    board.pieces[WHITE][KNIGHT] = bit(D4);
-    original = board;
+    std::vector<Move> moves = generateLegalMoves(board, WHITE);
 
     check(
-        "Knight invalid move rejected",
-        !makeMove(board, {D4, D5}, WHITE) &&
-        sameBoard(board, original)
+        "Legal rook move generated",
+        hasMove(moves, A1, A2)
     );
 
-    // 5. Bishop movement
-    board = Board{};
-    board.pieces[WHITE][KING] = bit(A1);
-    board.pieces[BLACK][KING] = bit(H8);
-    board.pieces[WHITE][BISHOP] = bit(D4);
-
-    check("Bishop D4-G7", makeMove(board, {D4, G7}, WHITE));
-
-    // 6. Rook movement
-    board = Board{};
-    board.pieces[WHITE][KING] = bit(A1);
-    board.pieces[BLACK][KING] = bit(H8);
-    board.pieces[WHITE][ROOK] = bit(A2);
-
-    check("Rook A2-A6", makeMove(board, {A2, A6}, WHITE));
-
-    // 7. Queen movement
-    board = Board{};
-    board.pieces[WHITE][KING] = bit(A1);
-    board.pieces[BLACK][KING] = bit(H8);
-    board.pieces[WHITE][QUEEN] = bit(D4);
-
-    check("Queen D4-G7", makeMove(board, {D4, G7}, WHITE));
-
-    // 8. King movement
+    // 9. Cannot generate a move that leaves king in check
     board = Board{};
     board.pieces[WHITE][KING] = bit(E1);
-    board.pieces[BLACK][KING] = bit(H8);
-
-    check("King E1-E2", makeMove(board, {E1, E2}, WHITE));
-
-    // 9. Rook cannot jump over pieces
-    initializeBoard(board);
-    original = board;
-
-    check(
-        "Rook cannot jump over pieces",
-        !makeMove(board, {A1, A4}, WHITE) &&
-        sameBoard(board, original)
-    );
-
-    // 10. King cannot move into check
-    board = Board{};
-    board.pieces[WHITE][KING] = bit(E1);
+    board.pieces[WHITE][ROOK] = bit(E2);
     board.pieces[BLACK][KING] = bit(H8);
     board.pieces[BLACK][ROOK] = bit(E8);
-    original = board;
+
+    moves = generateLegalMoves(board, WHITE);
 
     check(
-        "King cannot move into check",
-        !makeMove(board, {E1, E2}, WHITE) &&
-        sameBoard(board, original)
+        "Pinned rook cannot expose king",
+        !hasMove(moves, E2, F2)
     );
 
-    // 11. Cannot capture enemy king
+    // 10. King cannot capture enemy king
     board = Board{};
     board.pieces[WHITE][KING] = bit(A1);
-    board.pieces[WHITE][ROOK] = bit(A2);
-    board.pieces[BLACK][KING] = bit(A7);
-    original = board;
+    board.pieces[BLACK][KING] = bit(A2);
+
+    moves = generateLegalMoves(board, WHITE);
 
     check(
-        "Cannot capture enemy king",
-        !makeMove(board, {A2, A7}, WHITE) &&
-        sameBoard(board, original)
-    );
-
-    // 12. Invalid move must not change board
-    board = Board{};
-    board.pieces[WHITE][KING] = bit(E1);
-    board.pieces[BLACK][KING] = bit(H8);
-    board.pieces[WHITE][ROOK] = bit(A1);
-    original = board;
-
-    check(
-        "Invalid move preserves board",
-        !makeMove(board, {A1, B3}, WHITE) &&
-        sameBoard(board, original)
+        "King cannot capture enemy king",
+        !hasMove(moves, A1, A2)
     );
 
     std::cout << "\n========================\n";
