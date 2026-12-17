@@ -162,7 +162,6 @@ bool isKingInCheck(
 ) {
     Bitboard king = board.pieces[color][KING];
 
-    // King must exist exactly once
     if (king == 0 || (king & (king - 1)) != 0) {
         return false;
     }
@@ -176,6 +175,30 @@ bool isKingInCheck(
         kingSquare,
         enemy
     );
+}
+
+// CHECKMATE DETECTION
+bool isCheckmate(
+    const Board& board,
+    Color color
+) {
+    if (!isKingInCheck(board, color)) {
+        return false;
+    }
+
+    return generateLegalMoves(board, color).empty();
+}
+
+// STALEMATE DETECTION
+bool isStalemate(
+    const Board& board,
+    Color color
+) {
+    if (isKingInCheck(board, color)) {
+        return false;
+    }
+
+    return generateLegalMoves(board, color).empty();
 }
 
 }
