@@ -117,10 +117,8 @@ std::vector<Move> generateKnightMoves(
     Bitboard ownPieces = board.occupied(color);
 
     const int offsets[8][2] = {
-        { 1,  2}, { 2,  1},
-        { 2, -1}, { 1, -2},
-        {-1, -2}, {-2, -1},
-        {-2,  1}, {-1,  2}
+        {1, 2}, {2, 1}, {2, -1}, {1, -2},
+        {-1, -2}, {-2, -1}, {-2, 1}, {-1, 2}
     };
 
     while (knights) {
@@ -160,7 +158,7 @@ std::vector<Move> generateBishopMoves(
     Bitboard occupied = board.allOccupied();
 
     const int directions[4][2] = {
-        { 1, 1}, { 1, -1}, {-1, 1}, {-1, -1}
+        {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
     };
 
     while (bishops) {
@@ -442,7 +440,15 @@ std::vector<Move> generateLegalMoves(
 
     std::vector<Move> legalMoves;
 
+    Color enemy = (color == WHITE) ? BLACK : WHITE;
+
     for (const Move& move : pseudoMoves) {
+
+        // Jangan izinkan menangkap raja lawan.
+        if (board.pieces[enemy][KING] & bit(move.to)) {
+            continue;
+        }
+
         Board testBoard = board;
 
         if (!makeMove(testBoard, move, color)) {
