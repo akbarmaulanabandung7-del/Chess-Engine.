@@ -1,22 +1,18 @@
 
 #include <iostream>
 #include <cstdlib>
+#include <sstream>
+#include <string>
 #include "board.h"
 
 namespace ACE {
 
 bool isPathClear(const Board& board, int from, int to) {
-    int fileStep = 0;
-    int rankStep = 0;
-
     int fileDiff = fileOf(to) - fileOf(from);
     int rankDiff = rankOf(to) - rankOf(from);
 
-    if (fileDiff != 0)
-        fileStep = (fileDiff > 0) ? 1 : -1;
-
-    if (rankDiff != 0)
-        rankStep = (rankDiff > 0) ? 1 : -1;
+    int fileStep = (fileDiff > 0) - (fileDiff < 0);
+    int rankStep = (rankDiff > 0) - (rankDiff < 0);
 
     int file = fileOf(from) + fileStep;
     int rank = rankOf(from) + rankStep;
@@ -29,6 +25,42 @@ bool isPathClear(const Board& board, int from, int to) {
 
         file += fileStep;
         rank += rankStep;
+    }
+
+    return true;
+}
+
+char pieceToChar(PieceType piece, Color color) {
+    const char symbols[PIECE_TYPE_NB] = {
+        'p', 'n', 'b', 'r', 'q', 'k'
+    };
+
+    char result = symbols[piece];
+
+    if (color == WHITE)
+        result = static_cast<char>(result - 'a' + 'A');
+
+    return result;
+}
+
+bool charToPiece(char symbol, PieceType& piece, Color& color) {
+    if (symbol >= 'A' && symbol <= 'Z') {
+        color = WHITE;
+        symbol = static_cast<char>(symbol - 'A' + 'a');
+    } else if (symbol >= 'a' && symbol <= 'z') {
+        color = BLACK;
+    } else {
+        return false;
+    }
+
+    switch (symbol) {
+        case 'p': piece = PAWN; break;
+        case 'n': piece = KNIGHT; break;
+        case 'b': piece = BISHOP; break;
+        case 'r': piece = ROOK; break;
+        case 'q': piece = QUEEN; break;
+        case 'k': piece = KING; break;
+        default: return false;
     }
 
     return true;
@@ -50,6 +82,8 @@ void initializeBoard(Board& board) {
     board.pieces[BLACK][QUEEN] = bit(D8);
     board.pieces[BLACK][KING] = bit(E8);
     board.pieces[BLACK][PAWN] = 0x00FF000000000000ULL;
+
+    board.sideToMove = WHITE;
 }
 
 void printBoard(const Board& board) {
@@ -81,6 +115,268 @@ void printBoard(const Board& board) {
     }
 
     std::cout << "   a b c d e f g h\n\n";
+}
+
+bool loadFEN(Board& board, const std::string& fen) {
+    std::istringstream input(fen);
+
+    std::string placement;
+    std::string activeColor;
+    std::string castling;
+    std::string enPassant;
+    std::string halfmove;
+    std::string fullmove;
+    std::string extra;
+
+    if (!(input >> placement >> activeColor >> castling
+                 >> enPassant >> halfmove >> fullmove))
+        return false;
+
+    if (input >> extra)
+        return false;
+
+    Board temp{};
+
+    // PIECE PLACEMENT
+    int rank = 7;
+    int file = 0;
+
+    for (char symbol : placement) {
+        if (symbol == '/') {
+            if (file != 8 || rank == 0)
+                return false;
+
+            --rank;
+            file = 0;
+            continue;
+        }
+
+        if (symbol >= '1' && symbol <= '8') {
+            file += symbol - '0';
+
+            if (file > 8)
+                return false;
+
+            continue;
+        }
+
+        PieceType piece;
+        Color color;
+
+        if (!charToPiece(symbol, piece, color))
+            return false;
+
+        if (file >= 8)
+            return false;
+
+        int square = rank * 8 + file;
+
+        temp.pieces[color][piece] |= bit(square);
+        ++file;
+    }
+
+    if (rank != 0 || file != 8)
+        return false;
+
+    // KING VALIDATION
+    if (__builtin_popcountll(temp.pieces[WHITE][KING]) != 1 ||
+        __builtin_popcountll(temp.pieces[BLACK][KING]) != 1)
+        return false;
+
+    // ACTIVE COLOR
+    if (activeColor == "w") {
+        temp.sideToMove = WHITE;
+    } else if (activeColor == "b") {
+        temp.sideToMove = BLACK;
+    } else {
+        return false;
+    }
+
+    // CASTLING RIGHTS
+    temp.whiteKingSide = false;
+    temp.whiteQueenSide = false;
+    temp.blackKingSide = false;
+    temp.blackQueenSide = false;
+
+    if (castling != "-") {
+        for (char right : castling) {
+            switch (right) {
+                case 'K':
+                    if (temp.whiteKingSide)
+                        return false;
+                    temp.whiteKingSide = true;
+                    break;
+
+                case 'Q':
+                    if (temp.whiteQueenSide)
+                        return false;
+                    temp.whiteQueenSide = true;
+                    break;
+
+                case 'k':
+                    if (temp.blackKingSide)
+                        return false;
+                    temp.blackKingSide = true;
+                    break;
+
+                case 'q':
+                    if (temp.blackQueenSide)
+                        return false;
+                    temp.blackQueenSide = true;
+                    break;
+
+                default:
+                    return false;
+            }
+        }
+    }
+
+    // EN PASSANT SQUARE
+    temp.enPassantSquare = -1;
+
+    if (enPassant != "-") {
+        if (enPassant.size() != 2 ||
+            enPassant[0] < 'a' || enPassant[0] > 'h' ||
+            (enPassant[1] != '3' && enPassant[1] != '6'))
+            return false;
+
+        int epFile = enPassant[0] - 'a';
+        int epRank = enPassant[1] - '1';
+
+        if ((temp.sideToMove == WHITE && epRank != 5) ||
+            (temp.sideToMove == BLACK && epRank != 2))
+            return false;
+
+        temp.enPassantSquare = epRank * 8 + epFile;
+    }
+
+    // HALFmove CLOCK
+    try {
+        std::size_t used = 0;
+        int value = std::stoi(halfmove, &used);
+
+        if (used != halfmove.size() || value < 0)
+            return false;
+
+        temp.halfmoveClock = value;
+    } catch (...) {
+        return false;
+    }
+
+    // FULLMOVE NUMBER
+    try {
+        std::size_t used = 0;
+        int value = std::stoi(fullmove, &used);
+
+        if (used != fullmove.size() || value < 1)
+            return false;
+
+        temp.fullmoveNumber = value;
+    } catch (...) {
+        return false;
+    }
+
+    board = temp;
+    return true;
+}
+
+std::string generateFEN(const Board& board, Color sideToMove) {
+    std::ostringstream output;
+
+    // PIECE PLACEMENT
+    for (int rank = 7; rank >= 0; --rank) {
+        int emptyCount = 0;
+
+        for (int file = 0; file < 8; ++file) {
+            int square = rank * 8 + file;
+            bool found = false;
+
+            for (int color = 0; color < COLOR_NB; ++color) {
+                for (int piece = 0; piece < PIECE_TYPE_NB; ++piece) {
+                    if (board.pieces[color][piece] & bit(square)) {
+                        if (emptyCount > 0) {
+                            output << emptyCount;
+                            emptyCount = 0;
+                        }
+
+                        output << pieceToChar(
+                            static_cast<PieceType>(piece),
+                            static_cast<Color>(color)
+                        );
+
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (found)
+                    break;
+            }
+
+            if (!found)
+                ++emptyCount;
+        }
+
+        if (emptyCount > 0)
+            output << emptyCount;
+
+        if (rank > 0)
+            output << '/';
+    }
+
+    // ACTIVE COLOR
+    output << ' ' << (sideToMove == WHITE ? 'w' : 'b');
+
+    // CASTLING RIGHTS
+    output << ' ';
+
+    bool hasRights = false;
+
+    if (board.whiteKingSide) {
+        output << 'K';
+        hasRights = true;
+    }
+
+    if (board.whiteQueenSide) {
+        output << 'Q';
+        hasRights = true;
+    }
+
+    if (board.blackKingSide) {
+        output << 'k';
+        hasRights = true;
+    }
+
+    if (board.blackQueenSide) {
+        output << 'q';
+        hasRights = true;
+    }
+
+    if (!hasRights)
+        output << '-';
+
+    // EN PASSANT
+    output << ' ';
+
+    if (board.enPassantSquare == -1) {
+        output << '-';
+    } else {
+        output << static_cast<char>(
+            'a' + fileOf(board.enPassantSquare)
+        );
+
+        output << static_cast<char>(
+            '1' + rankOf(board.enPassantSquare)
+        );
+    }
+
+    // MOVE COUNTERS
+    output << ' '
+           << board.halfmoveClock
+           << ' '
+           << board.fullmoveNumber;
+
+    return output.str();
 }
 
 bool makeMove(Board& board, Move move, Color color) {
@@ -152,33 +448,22 @@ bool makeMove(Board& board, Move move, Color color) {
         if (!kingSide && !queenSide)
             return false;
 
-        bool rights = false;
-        int rookFrom;
-        int rookTo;
-
-        if (color == WHITE) {
-            rights = kingSide
-                ? board.whiteKingSide
-                : board.whiteQueenSide;
-        } else {
-            rights = kingSide
-                ? board.blackKingSide
-                : board.blackQueenSide;
-        }
+        bool rights = color == WHITE
+            ? (kingSide ? board.whiteKingSide : board.whiteQueenSide)
+            : (kingSide ? board.blackKingSide : board.blackQueenSide);
 
         if (!rights)
             return false;
 
-        rookFrom = homeRank * 8 + (kingSide ? 7 : 0);
-        rookTo = homeRank * 8 + (kingSide ? 5 : 3);
+        int rookFrom = homeRank * 8 + (kingSide ? 7 : 0);
+        int rookTo = homeRank * 8 + (kingSide ? 5 : 3);
 
         if (!(board.pieces[color][ROOK] & bit(rookFrom)))
             return false;
 
         if (kingSide) {
             if (board.allOccupied() &
-                (bit(homeRank * 8 + 5) |
-                 bit(homeRank * 8 + 6)))
+                (bit(homeRank * 8 + 5) | bit(homeRank * 8 + 6)))
                 return false;
         } else {
             if (board.allOccupied() &
@@ -216,6 +501,11 @@ bool makeMove(Board& board, Move move, Color color) {
         }
 
         nextBoard.enPassantSquare = -1;
+        nextBoard.halfmoveClock++;
+        if (color == BLACK)
+            nextBoard.fullmoveNumber++;
+
+        nextBoard.sideToMove = enemy;
 
         if (isKingInCheck(nextBoard, color))
             return false;
@@ -223,9 +513,6 @@ bool makeMove(Board& board, Move move, Color color) {
         board = nextBoard;
         return true;
     }
-
-    if (move.castling)
-        return false;
 
     // PIECE MOVEMENT VALIDATION
     switch (movingPiece) {
@@ -255,8 +542,7 @@ bool makeMove(Board& board, Move move, Color color) {
 
                 capturedSquare = move.to - direction * 8;
 
-                if (!(board.pieces[enemy][PAWN] &
-                      bit(capturedSquare)))
+                if (!(board.pieces[enemy][PAWN] & bit(capturedSquare)))
                     return false;
             } else if (forwardOne) {
                 if (board.allOccupied() & toBit)
@@ -358,8 +644,7 @@ bool makeMove(Board& board, Move move, Color color) {
 
     if (movingPiece == PAWN &&
         std::abs(move.to - move.from) == 16) {
-        nextBoard.enPassantSquare =
-            (move.from + move.to) / 2;
+        nextBoard.enPassantSquare = (move.from + move.to) / 2;
     }
 
     // UPDATE CASTLING RIGHTS
@@ -400,6 +685,17 @@ bool makeMove(Board& board, Move move, Color color) {
                 nextBoard.blackKingSide = false;
         }
     }
+
+    // UPDATE MOVE COUNTERS
+    if (movingPiece == PAWN || capturedPiece != -1)
+        nextBoard.halfmoveClock = 0;
+    else
+        nextBoard.halfmoveClock++;
+
+    if (color == BLACK)
+        nextBoard.fullmoveNumber++;
+
+    nextBoard.sideToMove = enemy;
 
     if (isKingInCheck(nextBoard, color))
         return false;
