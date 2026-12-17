@@ -41,6 +41,7 @@ int main() {
     // 2. Pawn cannot jump over a piece
     initializeBoard(board);
     original = board;
+
     check(
         "Pawn cannot jump over piece",
         !makeMove(board, {E2, E5}, WHITE) &&
@@ -74,7 +75,7 @@ int main() {
     board.pieces[BLACK][KING] = bit(H8);
     board.pieces[WHITE][BISHOP] = bit(D4);
 
-    check("Bishop D4-H8", makeMove(board, {D4, H8}, WHITE));
+    check("Bishop D4-G7", makeMove(board, {D4, G7}, WHITE));
 
     // 6. Rook movement
     board = Board{};
@@ -90,7 +91,7 @@ int main() {
     board.pieces[BLACK][KING] = bit(H8);
     board.pieces[WHITE][QUEEN] = bit(D4);
 
-    check("Queen D4-H8", makeMove(board, {D4, H8}, WHITE));
+    check("Queen D4-G7", makeMove(board, {D4, G7}, WHITE));
 
     // 8. King movement
     board = Board{};
@@ -99,7 +100,7 @@ int main() {
 
     check("King E1-E2", makeMove(board, {E1, E2}, WHITE));
 
-    // 9. Piece cannot jump over another piece
+    // 9. Rook cannot jump over pieces
     initializeBoard(board);
     original = board;
 
