@@ -84,6 +84,13 @@ std::vector<Move> generateKingMoves(
     Color color
 );
 
+// ATTACK DETECTION
+bool isSquareAttacked(
+    const Board& board,
+    int square,
+    Color byColor
+);
+
 bool makeMove(
     Board& board,
     Move move,
