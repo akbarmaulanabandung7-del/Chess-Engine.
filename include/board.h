@@ -91,6 +91,12 @@ bool isSquareAttacked(
     Color byColor
 );
 
+// KING CHECK DETECTION
+bool isKingInCheck(
+    const Board& board,
+    Color color
+);
+
 bool makeMove(
     Board& board,
     Move move,
