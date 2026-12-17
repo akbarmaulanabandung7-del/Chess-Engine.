@@ -207,7 +207,6 @@ std::vector<Move> generateBishopMoves(
     return moves;
 }
 
-// ROOK MOVE GENERATOR
 std::vector<Move> generateRookMoves(
     const Board& board,
     Color color
@@ -258,6 +257,48 @@ std::vector<Move> generateRookMoves(
             }
         }
     }
+
+    return moves;
+}
+
+// QUEEN MOVE GENERATOR
+std::vector<Move> generateQueenMoves(
+    const Board& board,
+    Color color
+) {
+    std::vector<Move> moves;
+
+    std::vector<Move> rookMoves =
+        generateRookMoves(board, color);
+
+    std::vector<Move> bishopMoves =
+        generateBishopMoves(board, color);
+
+    // Combine horizontal, vertical, and diagonal moves
+    moves.insert(
+        moves.end(),
+        rookMoves.begin(),
+        rookMoves.end()
+    );
+
+    moves.insert(
+        moves.end(),
+        bishopMoves.begin(),
+        bishopMoves.end()
+    );
+
+    // Keep only moves originating from queens
+    moves.erase(
+        std::remove_if(
+            moves.begin(),
+            moves.end(),
+            [&](const Move& move) {
+                return !(board.pieces[color][QUEEN] &
+                         bit(move.from));
+            }
+        ),
+        moves.end()
+    );
 
     return moves;
 }
