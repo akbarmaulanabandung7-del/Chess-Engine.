@@ -1,5 +1,6 @@
 
 #include <iostream>
+#include <cstdlib>
 #include "board.h"
 
 namespace ACE {
@@ -152,6 +153,29 @@ bool makeMove(Board& board, Move move, Color color) {
     }
 
     return true;
+}
+
+// KING CHECK DETECTION
+bool isKingInCheck(
+    const Board& board,
+    Color color
+) {
+    Bitboard king = board.pieces[color][KING];
+
+    // King must exist exactly once
+    if (king == 0 || (king & (king - 1)) != 0) {
+        return false;
+    }
+
+    int kingSquare = __builtin_ctzll(king);
+
+    Color enemy = (color == WHITE) ? BLACK : WHITE;
+
+    return isSquareAttacked(
+        board,
+        kingSquare,
+        enemy
+    );
 }
 
 }
