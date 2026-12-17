@@ -10,6 +10,45 @@ class AkbarChessEngine {
 private:
     Board board;
 
+    bool applyUCIMove(const std::string& text) {
+        if (text.length() != 4 && text.length() != 5)
+            return false;
+
+        if (text[0] < 'a' || text[0] > 'h' ||
+            text[1] < '1' || text[1] > '8' ||
+            text[2] < 'a' || text[2] > 'h' ||
+            text[3] < '1' || text[3] > '8')
+            return false;
+
+        int from = (text[1] - '1') * 8 + (text[0] - 'a');
+        int to = (text[3] - '1') * 8 + (text[2] - 'a');
+
+        PieceType promotion = PIECE_TYPE_NB;
+
+        if (text.length() == 5) {
+            switch (text[4]) {
+                case 'q': promotion = QUEEN; break;
+                case 'r': promotion = ROOK; break;
+                case 'b': promotion = BISHOP; break;
+                case 'n': promotion = KNIGHT; break;
+                default: return false;
+            }
+        }
+
+        Color side = board.sideToMove;
+        std::vector<Move> moves = generateLegalMoves(board, side);
+
+        for (const Move& move : moves) {
+            if (move.from == from &&
+                move.to == to &&
+                move.promotion == promotion) {
+                return makeMove(board, move, side);
+            }
+        }
+
+        return false;
+    }
+
 public:
     AkbarChessEngine() {
         newGame();
@@ -40,16 +79,16 @@ public:
 
         if (token == "startpos") {
             initializeBoard(board);
-            return;
         }
-
-        if (token == "fen") {
+        else if (token == "fen") {
             std::string fen;
             std::string part;
 
-            while (stream >> part) {
-                if (part == "moves")
-                    break;
+            for (int i = 0; i < 6; ++i) {
+                if (!(stream >> part)) {
+                    std::cout << "info string Invalid FEN\n";
+                    return;
+                }
 
                 if (!fen.empty())
                     fen += " ";
@@ -57,8 +96,30 @@ public:
                 fen += part;
             }
 
-            if (!loadFEN(board, fen)) {
+            Board newBoard = board;
+
+            if (!loadFEN(newBoard, fen)) {
                 std::cout << "info string Invalid FEN\n";
+                return;
+            }
+
+            board = newBoard;
+        }
+        else {
+            return;
+        }
+
+        if (!(stream >> token))
+            return;
+
+        if (token != "moves")
+            return;
+
+        while (stream >> token) {
+            if (!applyUCIMove(token)) {
+                std::cout << "info string Invalid move: "
+                          << token << "\n";
+                break;
             }
         }
     }
