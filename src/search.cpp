@@ -102,6 +102,8 @@ static void storeCounterMove(
         [previousMove.from][previousMove.to] = true;
 }
 
+// PIECE VALUES
+
 const int pieceValues[PIECE_TYPE_NB] = {
     100, 320, 330, 500, 900, 20000
 };
@@ -446,6 +448,7 @@ static int evaluateConnectedRooks(const Board& board, Color color) {
 
 static int evaluateRookOpenRank(const Board& board, Color color) {
     Color enemy = color == WHITE ? BLACK : WHITE;
+
     Bitboard ownPawns = board.pieces[color][PAWN];
     Bitboard enemyPawns = board.pieces[enemy][PAWN];
     Bitboard rooks = board.pieces[color][ROOK];
@@ -470,6 +473,7 @@ static int evaluateRookOpenRank(const Board& board, Color color) {
 
 static int evaluateKnightOutposts(const Board& board, Color color) {
     Color enemy = color == WHITE ? BLACK : WHITE;
+
     Bitboard ownPawns = board.pieces[color][PAWN];
     Bitboard enemyPawns = board.pieces[enemy][PAWN];
     Bitboard knights = board.pieces[color][KNIGHT];
@@ -588,7 +592,9 @@ int evaluatePosition(const Board& board) {
 
             while (pieces) {
                 int square = __builtin_ctzll(pieces);
-                int tableSquare = color == WHITE ? square : square ^ 56;
+                int tableSquare =
+                    color == WHITE ? square : square ^ 56;
+
                 int positionalValue;
 
                 if (piece == KING) {
@@ -598,10 +604,13 @@ int evaluatePosition(const Board& board) {
                     positionalValue =
                         (middle * phase + end * (24 - phase)) / 24;
                 } else {
-                    positionalValue = pieceTables[piece][tableSquare];
+                    positionalValue =
+                        pieceTables[piece][tableSquare];
                 }
 
-                score += sign * (pieceValues[piece] + positionalValue);
+                score += sign *
+                    (pieceValues[piece] + positionalValue);
+
                 pieces &= pieces - 1;
             }
         }
@@ -629,6 +638,7 @@ void orderMoves(const Board& board, std::vector<Move>& moves) {
 
     auto moveScore = [&](const Move& move) {
         int score = 0;
+
         Bitboard fromMask = Bitboard(1) << move.from;
         Bitboard toMask = Bitboard(1) << move.to;
 
@@ -766,7 +776,7 @@ int quiescenceSearch(
     return alpha;
 }
 
-// NEGAMAX + ALPHA-BETA + TT + KILLER + HISTORY + COUNTERMOVE
+// NEGAMAX + ALPHA-BETA + TT + HEURISTICS + LMR
 
 static int negamaxInternal(
     Board& board,
@@ -801,10 +811,12 @@ static int negamaxInternal(
     }
 
     Color side = board.sideToMove;
+    bool inCheck = isKingInCheck(board, side);
+
     std::vector<Move> moves = generateLegalMoves(board, side);
 
     if (moves.empty()) {
-        if (isKingInCheck(board, side))
+        if (inCheck)
             return -100000 - depth;
 
         return 0;
@@ -854,21 +866,105 @@ static int negamaxInternal(
     int bestScore = std::numeric_limits<int>::min();
     Move bestMove = moves.front();
 
+    int moveIndex = 0;
+
     for (const Move& move : moves) {
         Board child = board;
 
         if (!makeMove(child, move, side))
             continue;
 
-        int score = -negamaxInternal(
-            child,
-            depth - 1,
-            -beta,
-            -alpha,
-            nodes,
-            &move,
-            ply + 1
+        // DETECT CAPTURE
+
+        Color enemy = side == WHITE ? BLACK : WHITE;
+        Bitboard target = Bitboard(1) << move.to;
+
+        bool isCapture = move.enPassant;
+
+        for (int p = 0; p < PIECE_TYPE_NB; ++p) {
+            if (board.pieces[enemy][p] & target)
+                isCapture = true;
+        }
+
+        bool quietMove =
+            !isCapture &&
+            move.promotion == PIECE_TYPE_NB &&
+            !move.castling;
+
+        bool killer = isKillerMove(move, ply);
+
+        bool counter = previousMove &&
+            isCounterMove(side, *previousMove, move);
+
+        // LATE MOVE REDUCTION
+
+        int childDepth = depth - 1;
+        int reduction = 0;
+
+        bool givesCheck =
+            isKingInCheck(child, child.sideToMove);
+
+        if (
+            depth >= 4 &&
+            moveIndex >= 3 &&
+            quietMove &&
+            !inCheck &&
+            !givesCheck &&
+            !killer &&
+            !counter
+        ) {
+            reduction = 1;
+
+            if (depth >= 6 && moveIndex >= 8)
+                reduction = 2;
+        }
+
+        reduction = std::min(
+            reduction,
+            std::max(0, childDepth - 1)
         );
+
+        int score;
+
+        if (reduction > 0) {
+            // Reduced-depth search
+
+            score = -negamaxInternal(
+                child,
+                childDepth - reduction,
+                -beta,
+                -alpha,
+                nodes,
+                &move,
+                ply + 1
+            );
+
+            // Full-depth re-search if promising
+
+            if (score > alpha) {
+                score = -negamaxInternal(
+                    child,
+                    childDepth,
+                    -beta,
+                    -alpha,
+                    nodes,
+                    &move,
+                    ply + 1
+                );
+            }
+        } else {
+            score = -negamaxInternal(
+                child,
+                childDepth,
+                -beta,
+                -alpha,
+                nodes,
+                &move,
+                ply + 1
+            );
+        }
+
+        ++moveIndex;
 
         if (score > bestScore) {
             bestScore = score;
@@ -878,16 +974,7 @@ static int negamaxInternal(
         alpha = std::max(alpha, score);
 
         if (alpha >= beta) {
-            Bitboard target = Bitboard(1) << move.to;
-            bool isCapture = move.enPassant;
-
-            for (int p = 0; p < PIECE_TYPE_NB; ++p) {
-                if (board.pieces[side == WHITE ? BLACK : WHITE][p] & target)
-                    isCapture = true;
-            }
-
-            if (!isCapture &&
-                move.promotion == PIECE_TYPE_NB) {
+            if (quietMove) {
                 storeKillerMove(move, ply);
                 updateHistory(side, move, depth);
 
