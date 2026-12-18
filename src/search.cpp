@@ -68,6 +68,7 @@ static const int queenTable[64] = {
    -20,-10,-10, -5, -5,-10,-10,-20
 };
 
+// Middlegame king table
 static const int kingTable[64] = {
    -30,-40,-40,-50,-50,-40,-40,-30,
    -30,-40,-40,-50,-50,-40,-40,-30,
@@ -79,6 +80,18 @@ static const int kingTable[64] = {
     20, 30, 10,  0,  0, 10, 30, 20
 };
 
+// Endgame king table
+static const int kingEndgameTable[64] = {
+    -50,-30,-30,-30,-30,-30,-30,-50,
+    -30,-10,  0,  0,  0,  0,-10,-30,
+    -30,  0, 20, 30, 30, 20,  0,-30,
+    -30,  0, 30, 40, 40, 30,  0,-30,
+    -30,  0, 30, 40, 40, 30,  0,-30,
+    -30,  0, 20, 30, 30, 20,  0,-30,
+    -30,-10,  0,  0,  0,  0,-10,-30,
+    -50,-30,-30,-30,-30,-30,-30,-50
+};
+
 static const int* pieceTables[PIECE_TYPE_NB] = {
     pawnTable,
     knightTable,
@@ -87,6 +100,8 @@ static const int* pieceTables[PIECE_TYPE_NB] = {
     queenTable,
     kingTable
 };
+
+// HASH
 
 static std::uint64_t mixHash(std::uint64_t value) {
     value ^= value >> 30;
@@ -126,10 +141,34 @@ std::uint64_t computePositionKey(const Board& board) {
     return key;
 }
 
+// GAME PHASE
+
+static int calculateGamePhase(const Board& board) {
+    const int phaseValues[PIECE_TYPE_NB] = {
+        0, 1, 1, 2, 4, 0
+    };
+
+    int phase = 0;
+
+    for (int color = 0; color < COLOR_NB; ++color) {
+        for (int piece = KNIGHT; piece <= QUEEN; ++piece) {
+            int count = __builtin_popcountll(
+                board.pieces[color][piece]
+            );
+
+            phase += count * phaseValues[piece];
+        }
+    }
+
+    // 24 = full middlegame, 0 = endgame
+    return std::min(phase, 24);
+}
+
 // EVALUATION
 
 int evaluatePosition(const Board& board) {
     int score = 0;
+    int phase = calculateGamePhase(board);
 
     for (int color = 0; color < COLOR_NB; ++color) {
         int sign = (color == WHITE) ? 1 : -1;
@@ -143,9 +182,22 @@ int evaluatePosition(const Board& board) {
                 int tableSquare =
                     (color == WHITE) ? square : square ^ 56;
 
+                int positionalValue;
+
+                if (piece == KING) {
+                    int middleValue = kingTable[tableSquare];
+                    int endValue = kingEndgameTable[tableSquare];
+
+                    positionalValue =
+                        (middleValue * phase +
+                         endValue * (24 - phase)) / 24;
+                } else {
+                    positionalValue =
+                        pieceTables[piece][tableSquare];
+                }
+
                 score += sign * (
-                    pieceValues[piece] +
-                    pieceTables[piece][tableSquare]
+                    pieceValues[piece] + positionalValue
                 );
 
                 pieces &= pieces - 1;
@@ -238,7 +290,6 @@ int quiescenceSearch(
         return 0;
     }
 
-    // At the depth limit, never stand pat while in check.
     if (qDepth >= 8) {
         if (!inCheck)
             return alpha;
