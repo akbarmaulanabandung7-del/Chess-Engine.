@@ -33,6 +33,11 @@ SearchResult findBestMove(
     int depth
 );
 
+SearchResult iterativeDeepening(
+    Board& board,
+    int maxDepth
+);
+
 }
 
 #endif
