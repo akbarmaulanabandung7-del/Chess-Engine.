@@ -38,7 +38,7 @@ static const int knightTable[64] = {
 static const int bishopTable[64] = {
    -20,-10,-10,-10,-10,-10,-10,-20,
    -10,  5,  0,  0,  0,  0,  5,-10,
-   -10, 10, 10, 10, 10, 10, 10,-10,
+   -10, 10, 10, 10, 10, 10,  0,-10,
    -10,  0, 10, 10, 10, 10,  0,-10,
    -10,  5,  5, 10, 10,  5,  5,-10,
    -10,  0,  5, 10, 10,  5,  0,-10,
@@ -288,11 +288,35 @@ static int evaluateRookFiles(const Board& board, Color color) {
         bool enemyPawnOnFile =
             (enemyPawns & fileMask) != 0;
 
-        if (!ownPawnOnFile && !enemyPawnOnFile) {
+        if (!ownPawnOnFile && !enemyPawnOnFile)
             score += 20;
-        } else if (!ownPawnOnFile && enemyPawnOnFile) {
+        else if (!ownPawnOnFile && enemyPawnOnFile)
             score += 10;
-        }
+
+        rooks &= rooks - 1;
+    }
+
+    return score;
+}
+
+// ROOK SEVENTH RANK EVALUATION
+
+static int evaluateRookSeventhRank(
+    const Board& board,
+    Color color
+) {
+    Bitboard rooks = board.pieces[color][ROOK];
+    int score = 0;
+
+    while (rooks) {
+        int square = __builtin_ctzll(rooks);
+        int rank = square / 8;
+
+        if (color == WHITE && rank == 6)
+            score += 20;
+
+        if (color == BLACK && rank == 1)
+            score += 20;
 
         rooks &= rooks - 1;
     }
@@ -350,8 +374,12 @@ int evaluatePosition(const Board& board) {
             static_cast<Color>(color)
         );
 
-        // Rook open/semi-open file bonus
         score += sign * evaluateRookFiles(
+            board,
+            static_cast<Color>(color)
+        );
+
+        score += sign * evaluateRookSeventhRank(
             board,
             static_cast<Color>(color)
         );
