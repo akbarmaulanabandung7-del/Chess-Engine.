@@ -31,13 +31,9 @@ std::uint64_t computePositionKey(const Board& board) {
                 int square = __builtin_ctzll(pieces);
 
                 std::uint64_t value =
-                    1ULL +
-                    square +
-                    64ULL * piece +
-                    384ULL * color;
+                    1ULL + square + 64ULL * piece + 384ULL * color;
 
                 key ^= mixHash(value);
-
                 pieces &= pieces - 1;
             }
         }
@@ -45,7 +41,6 @@ std::uint64_t computePositionKey(const Board& board) {
 
     key ^= mixHash(1000 + board.sideToMove);
     key ^= mixHash(1010 + board.enPassantSquare);
-
     key ^= mixHash(1020 + board.whiteKingSide);
     key ^= mixHash(1030 + board.whiteQueenSide);
     key ^= mixHash(1040 + board.blackKingSide);
@@ -82,6 +77,7 @@ void orderMoves(
 
     auto moveScore = [&](const Move& move) {
         int score = 0;
+
         Bitboard fromMask = Bitboard(1) << move.from;
         Bitboard toMask = Bitboard(1) << move.to;
 
@@ -120,6 +116,92 @@ void orderMoves(
     );
 }
 
+// QUIESCENCE SEARCH
+
+int quiescenceSearch(
+    Board& board,
+    int alpha,
+    int beta,
+    unsigned long long& nodes,
+    int qDepth
+) {
+    ++nodes;
+
+    Color side = board.sideToMove;
+    bool inCheck = isKingInCheck(board, side);
+
+    int standPat = evaluatePosition(board);
+
+    if (!inCheck) {
+        if (standPat >= beta)
+            return beta;
+
+        alpha = std::max(alpha, standPat);
+    }
+
+    if (qDepth >= 8)
+        return standPat;
+
+    std::vector<Move> moves = generateLegalMoves(board, side);
+
+    if (moves.empty()) {
+        if (inCheck)
+            return -100000 - qDepth;
+
+        return 0;
+    }
+
+    if (!inCheck) {
+        std::vector<Move> captures;
+
+        for (const Move& move : moves) {
+            Bitboard target = Bitboard(1) << move.to;
+            bool isCapture = false;
+
+            Color enemy = (side == WHITE) ? BLACK : WHITE;
+
+            for (int piece = 0; piece < PIECE_TYPE_NB; ++piece) {
+                if (board.pieces[enemy][piece] & target)
+                    isCapture = true;
+            }
+
+            if (move.enPassant ||
+                isCapture ||
+                move.promotion != PIECE_TYPE_NB) {
+                captures.push_back(move);
+            }
+        }
+
+        moves = captures;
+    }
+
+    orderMoves(board, moves);
+
+    for (const Move& move : moves) {
+        Board child = board;
+
+        if (!makeMove(child, move, side))
+            continue;
+
+        int score = -quiescenceSearch(
+            child,
+            -beta,
+            -alpha,
+            nodes,
+            qDepth + 1
+        );
+
+        if (score >= beta)
+            return beta;
+
+        alpha = std::max(alpha, score);
+    }
+
+    return alpha;
+}
+
+// NEGAMAX + ALPHA-BETA + TRANSPOSITION TABLE
+
 int negamax(
     Board& board,
     int depth,
@@ -129,8 +211,14 @@ int negamax(
 ) {
     ++nodes;
 
-    if (depth == 0)
-        return evaluatePosition(board);
+    if (depth <= 0) {
+        return quiescenceSearch(
+            board,
+            alpha,
+            beta,
+            nodes
+        );
+    }
 
     const int originalAlpha = alpha;
     const std::uint64_t key = computePositionKey(board);
@@ -153,6 +241,7 @@ int negamax(
     }
 
     Color side = board.sideToMove;
+
     std::vector<Move> moves = generateLegalMoves(board, side);
 
     if (moves.empty()) {
@@ -226,6 +315,8 @@ int negamax(
     return bestScore;
 }
 
+// FIND BEST MOVE
+
 SearchResult findBestMove(Board& board, int depth) {
     SearchResult result{};
 
@@ -234,6 +325,7 @@ SearchResult findBestMove(Board& board, int depth) {
     result.nodes = 0;
 
     Color side = board.sideToMove;
+
     std::vector<Move> moves = generateLegalMoves(board, side);
 
     if (moves.empty()) {
@@ -286,6 +378,8 @@ SearchResult findBestMove(Board& board, int depth) {
 
     return result;
 }
+
+// ITERATIVE DEEPENING
 
 SearchResult iterativeDeepening(
     Board& board,
