@@ -160,8 +160,105 @@ static int calculateGamePhase(const Board& board) {
         }
     }
 
-    // 24 = full middlegame, 0 = endgame
     return std::min(phase, 24);
+}
+
+// PAWN STRUCTURE EVALUATION
+
+static int evaluatePawnStructure(
+    const Board& board,
+    Color color
+) {
+    Color enemy = (color == WHITE) ? BLACK : WHITE;
+
+    Bitboard ownPawns = board.pieces[color][PAWN];
+    Bitboard enemyPawns = board.pieces[enemy][PAWN];
+
+    int score = 0;
+
+    // Doubled pawns
+    for (int file = 0; file < 8; ++file) {
+        int count = 0;
+
+        for (int rank = 0; rank < 8; ++rank) {
+            int square = rank * 8 + file;
+
+            if (ownPawns & (Bitboard(1) << square))
+                ++count;
+        }
+
+        if (count > 1)
+            score -= (count - 1) * 15;
+    }
+
+    // Isolated pawns and passed pawns
+    Bitboard pawns = ownPawns;
+
+    while (pawns) {
+        int square = __builtin_ctzll(pawns);
+
+        int file = square % 8;
+        int rank = square / 8;
+
+        bool hasNeighborPawn = false;
+
+        // Check adjacent files for friendly pawns
+        for (int r = 0; r < 8; ++r) {
+            if (file > 0) {
+                int neighbor = r * 8 + file - 1;
+
+                if (ownPawns & (Bitboard(1) << neighbor))
+                    hasNeighborPawn = true;
+            }
+
+            if (file < 7) {
+                int neighbor = r * 8 + file + 1;
+
+                if (ownPawns & (Bitboard(1) << neighbor))
+                    hasNeighborPawn = true;
+            }
+        }
+
+        // Isolated pawn
+        if (!hasNeighborPawn)
+            score -= 12;
+
+        // Passed pawn
+        bool passed = true;
+
+        Bitboard enemyScan = enemyPawns;
+
+        while (enemyScan) {
+            int enemySquare = __builtin_ctzll(enemyScan);
+
+            int enemyFile = enemySquare % 8;
+            int enemyRank = enemySquare / 8;
+
+            if (enemyFile >= file - 1 &&
+                enemyFile <= file + 1) {
+
+                if (color == WHITE && enemyRank > rank)
+                    passed = false;
+
+                if (color == BLACK && enemyRank < rank)
+                    passed = false;
+            }
+
+            enemyScan &= enemyScan - 1;
+        }
+
+        if (passed) {
+            int advance = (color == WHITE)
+                ? rank
+                : 7 - rank;
+
+            score += 10 + advance * advance * 5;
+        }
+
+        pawns &= pawns - 1;
+    }
+
+    return score;
 }
 
 // EVALUATION
@@ -203,6 +300,12 @@ int evaluatePosition(const Board& board) {
                 pieces &= pieces - 1;
             }
         }
+
+        // Add pawn structure evaluation
+        score += sign * evaluatePawnStructure(
+            board,
+            static_cast<Color>(color)
+        );
     }
 
     return board.sideToMove == WHITE ? score : -score;
