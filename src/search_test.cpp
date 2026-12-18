@@ -57,7 +57,8 @@ int main() {
     test("Search reports correct depth", result.depth == 2);
     test("Search counts visited nodes", result.nodes > 0);
 
-    // Transposition Table hash tests
+    // Transposition Table tests
+
     std::uint64_t originalKey = computePositionKey(board);
 
     Board changedTurn = board;
@@ -82,6 +83,41 @@ int main() {
     test(
         "Position key changes with en passant square",
         computePositionKey(changedEnPassant) != originalKey
+    );
+
+    // Quiescence Search tests
+
+    unsigned long long qNodes = 0;
+
+    int qScore = quiescenceSearch(
+        board,
+        -1000000,
+        1000000,
+        qNodes
+    );
+
+    test(
+        "Quiescence search visits nodes",
+        qNodes > 0
+    );
+
+    test(
+        "Quiescence search returns valid score",
+        qScore > -1000000 && qScore < 1000000
+    );
+
+    unsigned long long qNodesAgain = 0;
+
+    int qScoreAgain = quiescenceSearch(
+        board,
+        -1000000,
+        1000000,
+        qNodesAgain
+    );
+
+    test(
+        "Quiescence search gives consistent score",
+        qScore == qScoreAgain
     );
 
     std::cout << "\n----------------------\n";
