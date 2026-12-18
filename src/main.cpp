@@ -2,13 +2,37 @@
 #include <iostream>
 #include <string>
 #include <sstream>
+#include <algorithm>
+
 #include "board.h"
+#include "search.h"
 
 using namespace ACE;
 
 class AkbarChessEngine {
 private:
     Board board;
+
+    std::string moveToUCI(const Move& move) {
+        std::string result;
+
+        result += char('a' + move.from % 8);
+        result += char('1' + move.from / 8);
+        result += char('a' + move.to % 8);
+        result += char('1' + move.to / 8);
+
+        if (move.promotion != PIECE_TYPE_NB) {
+            switch (move.promotion) {
+                case QUEEN:  result += 'q'; break;
+                case ROOK:   result += 'r'; break;
+                case BISHOP: result += 'b'; break;
+                case KNIGHT: result += 'n'; break;
+                default: break;
+            }
+        }
+
+        return result;
+    }
 
     bool applyUCIMove(const std::string& text) {
         if (text.length() != 4 && text.length() != 5)
@@ -124,9 +148,57 @@ public:
         }
     }
 
-    void go() {
-        std::cout << "info string Search not implemented\n";
-        std::cout << "bestmove 0000\n";
+    void go(const std::string& command) {
+        int depth = 5;
+
+        std::istringstream stream(command);
+        std::string token;
+
+        stream >> token;
+
+        while (stream >> token) {
+            if (token == "depth") {
+                int requestedDepth;
+
+                if (stream >> requestedDepth) {
+                    depth = std::clamp(requestedDepth, 1, 64);
+                }
+                break;
+            }
+        }
+
+        std::vector<Move> legalMoves =
+            generateLegalMoves(board, board.sideToMove);
+
+        if (legalMoves.empty()) {
+            std::cout << "bestmove 0000\n";
+            return;
+        }
+
+        Board searchBoard = board;
+
+        SearchResult result =
+            iterativeDeepening(searchBoard, depth);
+
+        std::cout << "info depth " << result.depth
+                  << " score cp " << result.score
+                  << " nodes " << result.nodes
+                  << " pv";
+
+        if (!result.principalVariation.empty()) {
+            for (const Move& move : result.principalVariation) {
+                std::cout << " " << moveToUCI(move);
+            }
+        }
+        else {
+            std::cout << " " << moveToUCI(result.bestMove);
+        }
+
+        std::cout << "\n";
+
+        std::cout << "bestmove "
+                  << moveToUCI(result.bestMove)
+                  << "\n";
     }
 
     void showBoard() {
@@ -157,7 +229,7 @@ int main() {
             engine.setPosition(command);
         }
         else if (token == "go") {
-            engine.go();
+            engine.go(command);
         }
         else if (token == "d") {
             engine.showBoard();
