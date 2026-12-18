@@ -26,6 +26,18 @@ int main() {
         evaluatePosition(board) == 0
     );
 
+    // Piece-Square Table tests
+
+    Board advancedPawn = board;
+
+    advancedPawn.pieces[WHITE][PAWN] &= ~bit(A2);
+    advancedPawn.pieces[WHITE][PAWN] |= bit(A4);
+
+    test(
+        "PST changes evaluation when pawn moves",
+        evaluatePosition(advancedPawn) != evaluatePosition(board)
+    );
+
     test(
         "Starting position has 20 legal moves",
         generateLegalMoves(board, WHITE).size() == 20
@@ -96,10 +108,7 @@ int main() {
         qNodes
     );
 
-    test(
-        "Quiescence search visits nodes",
-        qNodes > 0
-    );
+    test("Quiescence search visits nodes", qNodes > 0);
 
     test(
         "Quiescence search returns valid score",
