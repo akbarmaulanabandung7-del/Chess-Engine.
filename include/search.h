@@ -3,6 +3,8 @@
 #define ACE_SEARCH_H
 
 #include "board.h"
+#include <cstdint>
+#include <unordered_map>
 
 namespace ACE {
 
@@ -11,6 +13,20 @@ struct SearchResult {
     int score;
     int depth;
     unsigned long long nodes;
+};
+
+enum TTFlag {
+    TT_EXACT,
+    TT_LOWERBOUND,
+    TT_UPPERBOUND
+};
+
+struct TTEntry {
+    std::uint64_t key;
+    int depth;
+    int score;
+    TTFlag flag;
+    Move bestMove;
 };
 
 int evaluatePosition(const Board& board);
@@ -37,6 +53,8 @@ SearchResult iterativeDeepening(
     Board& board,
     int maxDepth
 );
+
+std::uint64_t computePositionKey(const Board& board);
 
 }
 
