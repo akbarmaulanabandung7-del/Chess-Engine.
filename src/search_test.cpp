@@ -1,5 +1,7 @@
 
 #include <iostream>
+#include <vector>
+#include <cstdint>
 #include "search.h"
 
 using namespace ACE;
@@ -32,6 +34,12 @@ bool isLegalMove(const Board& board, const Move& bestMove) {
     }
 
     return false;
+}
+
+bool isValidMove(const Move& move) {
+    return
+        move.from >= 0 && move.from < 64 &&
+        move.to >= 0 && move.to < 64;
 }
 
 int main() {
@@ -182,10 +190,7 @@ int main() {
 
     test(
         "Search returns a valid move",
-        result.bestMove.from >= 0 &&
-        result.bestMove.from < 64 &&
-        result.bestMove.to >= 0 &&
-        result.bestMove.to < 64
+        isValidMove(result.bestMove)
     );
 
     test("Search reports correct depth", result.depth == 2);
@@ -283,10 +288,7 @@ int main() {
 
     test(
         "LMR search returns a valid move",
-        lmrResult.bestMove.from >= 0 &&
-        lmrResult.bestMove.from < 64 &&
-        lmrResult.bestMove.to >= 0 &&
-        lmrResult.bestMove.to < 64
+        isValidMove(lmrResult.bestMove)
     );
 
     test(
@@ -298,6 +300,38 @@ int main() {
         "LMR search visits nodes and reaches depth 4",
         lmrResult.nodes > 0 &&
         lmrResult.depth == 4
+    );
+
+    // Aspiration Windows integration tests
+
+    SearchResult fullWindowResult = findBestMove(board, 4);
+
+    SearchResult aspirationResult =
+        iterativeDeepening(board, 4);
+
+    test(
+        "Aspiration search returns a valid move",
+        isValidMove(aspirationResult.bestMove)
+    );
+
+    test(
+        "Aspiration search returns a legal move",
+        isLegalMove(board, aspirationResult.bestMove)
+    );
+
+    test(
+        "Aspiration search reaches requested depth",
+        aspirationResult.depth == 4
+    );
+
+    test(
+        "Aspiration search visits nodes",
+        aspirationResult.nodes > 0
+    );
+
+    test(
+        "Aspiration search score matches full-window search",
+        aspirationResult.score == fullWindowResult.score
     );
 
     std::cout << "\n----------------------\n";
