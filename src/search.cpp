@@ -389,6 +389,41 @@ static int evaluateConnectedRooks(
     return score;
 }
 
+// ROOK OPEN RANK EVALUATION
+
+static int evaluateRookOpenRank(
+    const Board& board,
+    Color color
+) {
+    Bitboard ownPawns = board.pieces[color][PAWN];
+
+    Color enemy = (color == WHITE) ? BLACK : WHITE;
+    Bitboard enemyPawns = board.pieces[enemy][PAWN];
+
+    Bitboard rooks = board.pieces[color][ROOK];
+    int score = 0;
+
+    while (rooks) {
+        int square = __builtin_ctzll(rooks);
+        int rank = square / 8;
+
+        Bitboard rankMask = 0xFFULL << (rank * 8);
+
+        bool ownPawnOnRank =
+            (ownPawns & rankMask) != 0;
+
+        bool enemyPawnOnRank =
+            (enemyPawns & rankMask) != 0;
+
+        if (!ownPawnOnRank && !enemyPawnOnRank)
+            score += 10;
+
+        rooks &= rooks - 1;
+    }
+
+    return score;
+}
+
 // EVALUATION
 
 int evaluatePosition(const Board& board) {
@@ -450,6 +485,11 @@ int evaluatePosition(const Board& board) {
         );
 
         score += sign * evaluateConnectedRooks(
+            board,
+            static_cast<Color>(color)
+        );
+
+        score += sign * evaluateRookOpenRank(
             board,
             static_cast<Color>(color)
         );
