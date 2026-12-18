@@ -11,6 +11,84 @@ const int pieceValues[PIECE_TYPE_NB] = {
     100, 320, 330, 500, 900, 20000
 };
 
+// PIECE-SQUARE TABLES
+// Indeks: A1 = 0 sampai H8 = 63.
+
+static const int pawnTable[64] = {
+     0,  0,  0,  0,  0,  0,  0,  0,
+    50, 50, 50, 50, 50, 50, 50, 50,
+    10, 10, 20, 30, 30, 20, 10, 10,
+     5,  5, 10, 25, 25, 10,  5,  5,
+     0,  0,  0, 20, 20,  0,  0,  0,
+     5, -5,-10,  0,  0,-10, -5,  5,
+     5, 10, 10,-20,-20, 10, 10,  5,
+     0,  0,  0,  0,  0,  0,  0,  0
+};
+
+static const int knightTable[64] = {
+   -50,-40,-30,-30,-30,-30,-40,-50,
+   -40,-20,  0,  0,  0,  0,-20,-40,
+   -30,  0, 10, 15, 15, 10,  0,-30,
+   -30,  5, 15, 20, 20, 15,  5,-30,
+   -30,  0, 15, 20, 20, 15,  0,-30,
+   -30,  5, 10, 15, 15, 10,  5,-30,
+   -40,-20,  0,  5,  5,  0,-20,-40,
+   -50,-40,-30,-30,-30,-30,-40,-50
+};
+
+static const int bishopTable[64] = {
+   -20,-10,-10,-10,-10,-10,-10,-20,
+   -10,  5,  0,  0,  0,  0,  5,-10,
+   -10, 10, 10, 10, 10, 10, 10,-10,
+   -10,  0, 10, 10, 10, 10,  0,-10,
+   -10,  5,  5, 10, 10,  5,  5,-10,
+   -10,  0,  5, 10, 10,  5,  0,-10,
+   -10,  0,  0,  0,  0,  0,  0,-10,
+   -20,-10,-10,-10,-10,-10,-10,-20
+};
+
+static const int rookTable[64] = {
+     0,  0,  0,  5,  5,  0,  0,  0,
+     5, 10, 10, 10, 10, 10, 10,  5,
+    -5,  0,  0,  0,  0,  0,  0, -5,
+    -5,  0,  0,  0,  0,  0,  0, -5,
+    -5,  0,  0,  0,  0,  0,  0, -5,
+    -5,  0,  0,  0,  0,  0,  0, -5,
+    -5,  0,  0,  0,  0,  0,  0, -5,
+     0,  0,  0,  5,  5,  0,  0,  0
+};
+
+static const int queenTable[64] = {
+   -20,-10,-10, -5, -5,-10,-10,-20,
+   -10,  0,  0,  0,  0,  0,  0,-10,
+   -10,  0,  5,  5,  5,  5,  0,-10,
+    -5,  0,  5,  5,  5,  5,  0, -5,
+     0,  0,  5,  5,  5,  5,  0, -5,
+   -10,  5,  5,  5,  5,  5,  0,-10,
+   -10,  0,  5,  0,  0,  0,  0,-10,
+   -20,-10,-10, -5, -5,-10,-10,-20
+};
+
+static const int kingTable[64] = {
+   -30,-40,-40,-50,-50,-40,-40,-30,
+   -30,-40,-40,-50,-50,-40,-40,-30,
+   -30,-40,-40,-50,-50,-40,-40,-30,
+   -30,-40,-40,-50,-50,-40,-40,-30,
+   -20,-30,-30,-40,-40,-30,-30,-20,
+   -10,-20,-20,-20,-20,-20,-20,-10,
+    20, 20,  0,  0,  0,  0, 20, 20,
+    20, 30, 10,  0,  0, 10, 30, 20
+};
+
+static const int* pieceTables[PIECE_TYPE_NB] = {
+    pawnTable,
+    knightTable,
+    bishopTable,
+    rookTable,
+    queenTable,
+    kingTable
+};
+
 static std::uint64_t mixHash(std::uint64_t value) {
     value ^= value >> 30;
     value *= 0xbf58476d1ce4e5b9ULL;
@@ -49,6 +127,8 @@ std::uint64_t computePositionKey(const Board& board) {
     return key;
 }
 
+// EVALUATION: MATERIAL + POSITION
+
 int evaluatePosition(const Board& board) {
     int score = 0;
 
@@ -59,7 +139,16 @@ int evaluatePosition(const Board& board) {
             Bitboard pieces = board.pieces[color][piece];
 
             while (pieces) {
-                score += sign * pieceValues[piece];
+                int square = __builtin_ctzll(pieces);
+
+                int tableSquare =
+                    (color == WHITE) ? square : square ^ 56;
+
+                score += sign * (
+                    pieceValues[piece] +
+                    pieceTables[piece][tableSquare]
+                );
+
                 pieces &= pieces - 1;
             }
         }
@@ -67,6 +156,8 @@ int evaluatePosition(const Board& board) {
 
     return board.sideToMove == WHITE ? score : -score;
 }
+
+// MOVE ORDERING
 
 void orderMoves(
     const Board& board,
