@@ -34,17 +34,10 @@ int main() {
     unsigned long long nodes = 0;
 
     int score = negamax(
-        board,
-        1,
-        -1000000,
-        1000000,
-        nodes
+        board, 1, -1000000, 1000000, nodes
     );
 
-    test(
-        "Negamax searches starting position",
-        nodes > 0
-    );
+    test("Negamax searches starting position", nodes > 0);
 
     test(
         "Negamax returns a valid score",
@@ -61,14 +54,34 @@ int main() {
         result.bestMove.to < 64
     );
 
-    test(
-        "Search reports correct depth",
-        result.depth == 2
-    );
+    test("Search reports correct depth", result.depth == 2);
+    test("Search counts visited nodes", result.nodes > 0);
+
+    // Transposition Table hash tests
+    std::uint64_t originalKey = computePositionKey(board);
+
+    Board changedTurn = board;
+    changedTurn.sideToMove = BLACK;
 
     test(
-        "Search counts visited nodes",
-        result.nodes > 0
+        "Position key changes with side to move",
+        computePositionKey(changedTurn) != originalKey
+    );
+
+    Board changedCastling = board;
+    changedCastling.whiteKingSide = false;
+
+    test(
+        "Position key changes with castling rights",
+        computePositionKey(changedCastling) != originalKey
+    );
+
+    Board changedEnPassant = board;
+    changedEnPassant.enPassantSquare = 20;
+
+    test(
+        "Position key changes with en passant square",
+        computePositionKey(changedEnPassant) != originalKey
     );
 
     std::cout << "\n----------------------\n";
