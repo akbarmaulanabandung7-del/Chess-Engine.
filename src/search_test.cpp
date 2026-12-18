@@ -17,6 +17,23 @@ void test(const char* name, bool result) {
     }
 }
 
+bool isLegalMove(const Board& board, const Move& bestMove) {
+    std::vector<Move> legalMoves =
+        generateLegalMoves(board, board.sideToMove);
+
+    for (const Move& move : legalMoves) {
+        if (
+            move.from == bestMove.from &&
+            move.to == bestMove.to &&
+            move.promotion == bestMove.promotion
+        ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 int main() {
     Board board;
     initializeBoard(board);
@@ -174,52 +191,18 @@ int main() {
     test("Search reports correct depth", result.depth == 2);
     test("Search counts visited nodes", result.nodes > 0);
 
-    // History Heuristic integration test
-
-    std::vector<Move> legalMoves =
-        generateLegalMoves(board, WHITE);
-
-    bool bestMoveIsLegal = false;
-
-    for (const Move& move : legalMoves) {
-        if (
-            move.from == result.bestMove.from &&
-            move.to == result.bestMove.to &&
-            move.promotion == result.bestMove.promotion
-        ) {
-            bestMoveIsLegal = true;
-            break;
-        }
-    }
-
     test(
         "History heuristic search returns a legal move",
-        bestMoveIsLegal
+        isLegalMove(board, result.bestMove)
     );
 
     // Countermove Heuristic integration test
 
     SearchResult counterMoveResult = findBestMove(board, 3);
 
-    bool counterMoveIsLegal = false;
-
-    std::vector<Move> counterLegalMoves =
-        generateLegalMoves(board, WHITE);
-
-    for (const Move& move : counterLegalMoves) {
-        if (
-            move.from == counterMoveResult.bestMove.from &&
-            move.to == counterMoveResult.bestMove.to &&
-            move.promotion == counterMoveResult.bestMove.promotion
-        ) {
-            counterMoveIsLegal = true;
-            break;
-        }
-    }
-
     test(
         "Countermove heuristic search returns a legal move",
-        counterMoveIsLegal
+        isLegalMove(board, counterMoveResult.bestMove)
     );
 
     test(
@@ -292,6 +275,29 @@ int main() {
     test(
         "Quiescence search gives consistent score",
         qScore == qScoreAgain
+    );
+
+    // Late Move Reduction integration tests
+
+    SearchResult lmrResult = findBestMove(board, 4);
+
+    test(
+        "LMR search returns a valid move",
+        lmrResult.bestMove.from >= 0 &&
+        lmrResult.bestMove.from < 64 &&
+        lmrResult.bestMove.to >= 0 &&
+        lmrResult.bestMove.to < 64
+    );
+
+    test(
+        "LMR search returns a legal move",
+        isLegalMove(board, lmrResult.bestMove)
+    );
+
+    test(
+        "LMR search visits nodes and reaches depth 4",
+        lmrResult.nodes > 0 &&
+        lmrResult.depth == 4
     );
 
     std::cout << "\n----------------------\n";
