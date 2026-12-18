@@ -324,6 +324,71 @@ static int evaluateRookSeventhRank(
     return score;
 }
 
+// ROOK CONNECTED EVALUATION
+
+static int evaluateConnectedRooks(
+    const Board& board,
+    Color color
+) {
+    Bitboard rooks = board.pieces[color][ROOK];
+    Bitboard occupied = 0;
+
+    for (int c = 0; c < COLOR_NB; ++c) {
+        for (int p = 0; p < PIECE_TYPE_NB; ++p) {
+            occupied |= board.pieces[c][p];
+        }
+    }
+
+    int score = 0;
+
+    for (int from = 0; from < 64; ++from) {
+        if (!(rooks & (Bitboard(1) << from)))
+            continue;
+
+        for (int to = from + 1; to < 64; ++to) {
+            if (!(rooks & (Bitboard(1) << to)))
+                continue;
+
+            int fromFile = from % 8;
+            int fromRank = from / 8;
+            int toFile = to % 8;
+            int toRank = to / 8;
+
+            if (fromFile != toFile && fromRank != toRank)
+                continue;
+
+            int fileStep = (toFile > fromFile) ? 1 :
+                           (toFile < fromFile) ? -1 : 0;
+
+            int rankStep = (toRank > fromRank) ? 1 :
+                           (toRank < fromRank) ? -1 : 0;
+
+            int file = fromFile + fileStep;
+            int rank = fromRank + rankStep;
+
+            bool blocked = false;
+
+            while (file != toFile || rank != toRank) {
+                int square = rank * 8 + file;
+                Bitboard mask = Bitboard(1) << square;
+
+                if (occupied & mask) {
+                    blocked = true;
+                    break;
+                }
+
+                file += fileStep;
+                rank += rankStep;
+            }
+
+            if (!blocked)
+                score += 15;
+        }
+    }
+
+    return score;
+}
+
 // EVALUATION
 
 int evaluatePosition(const Board& board) {
@@ -380,6 +445,11 @@ int evaluatePosition(const Board& board) {
         );
 
         score += sign * evaluateRookSeventhRank(
+            board,
+            static_cast<Color>(color)
+        );
+
+        score += sign * evaluateConnectedRooks(
             board,
             static_cast<Color>(color)
         );
