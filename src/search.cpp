@@ -1,4 +1,3 @@
-
 #include "search.h"
 #include <algorithm>
 #include <limits>
@@ -7,8 +6,10 @@ namespace ACE {
 
 static std::unordered_map<std::uint64_t, TTEntry> transpositionTable;
 
-// KILLER MOVE HEURISTIC
+// PRINCIPAL VARIATION TABLE
 static constexpr int MAX_PLY = 128;
+static std::vector<Move> pvTable[MAX_PLY];
+
 static Move killerMoves[MAX_PLY][2]{};
 
 static bool sameMove(const Move& a, const Move& b) {
@@ -693,10 +694,13 @@ int quiescenceSearch(Board& board, int alpha, int beta,
     return alpha;
 }
 
-// NEGAMAX + ALPHA-BETA + TT + HEURISTICS + LMR + PVS
+// NEGAMAX + ALPHA-BETA + TT + HEURISTICS + LMR + PVS + PV
 static int negamaxInternal(Board& board, int depth, int alpha, int beta,
                            unsigned long long& nodes,
                            const Move* previousMove, int ply) {
+    if (ply >= 0 && ply < MAX_PLY)
+        pvTable[ply].clear();
+
     ++nodes;
 
     if (depth <= 0)
@@ -742,7 +746,6 @@ static int negamaxInternal(Board& board, int depth, int alpha, int beta,
         }
     }
 
-    // COUNTERMOVE + KILLER MOVE ORDERING
     std::stable_sort(moves.begin(), moves.end(),
         [&](const Move& a, const Move& b) {
             int scoreA = 0;
@@ -796,7 +799,6 @@ static int negamaxInternal(Board& board, int depth, int alpha, int beta,
 
         bool givesCheck = isKingInCheck(child, child.sideToMove);
 
-        // LATE MOVE REDUCTIONS
         if (depth >= 4 && moveIndex >= 3 && quietMove &&
             !inCheck && !givesCheck && !killer && !counter) {
             reduction = 1;
@@ -812,68 +814,38 @@ static int negamaxInternal(Board& board, int depth, int alpha, int beta,
 
         int score;
 
-        // FIRST MOVE: FULL WINDOW
         if (moveIndex == 0) {
             score = -negamaxInternal(
-                child,
-                childDepth,
-                -beta,
-                -alpha,
-                nodes,
-                &move,
-                ply + 1
+                child, childDepth, -beta, -alpha,
+                nodes, &move, ply + 1
             );
-        }
-
-        // REMAINING MOVES: PVS
-        else {
+        } else {
             if (reduction > 0) {
-                // Reduced-depth null-window search
                 score = -negamaxInternal(
-                    child,
-                    childDepth - reduction,
-                    -alpha - 1,
-                    -alpha,
-                    nodes,
-                    &move,
-                    ply + 1
+                    child, childDepth - reduction,
+                    -alpha - 1, -alpha,
+                    nodes, &move, ply + 1
                 );
 
-                // Re-search at full depth if promising
                 if (score > alpha) {
                     score = -negamaxInternal(
-                        child,
-                        childDepth,
-                        -alpha - 1,
-                        -alpha,
-                        nodes,
-                        &move,
-                        ply + 1
+                        child, childDepth,
+                        -alpha - 1, -alpha,
+                        nodes, &move, ply + 1
                     );
                 }
             } else {
-                // Normal null-window search
                 score = -negamaxInternal(
-                    child,
-                    childDepth,
-                    -alpha - 1,
-                    -alpha,
-                    nodes,
-                    &move,
-                    ply + 1
+                    child, childDepth,
+                    -alpha - 1, -alpha,
+                    nodes, &move, ply + 1
                 );
             }
 
-            // Full-window re-search when necessary
             if (score > alpha && score < beta) {
                 score = -negamaxInternal(
-                    child,
-                    childDepth,
-                    -beta,
-                    -alpha,
-                    nodes,
-                    &move,
-                    ply + 1
+                    child, childDepth, -beta, -alpha,
+                    nodes, &move, ply + 1
                 );
             }
         }
@@ -883,11 +855,23 @@ static int negamaxInternal(Board& board, int depth, int alpha, int beta,
         if (score > bestScore) {
             bestScore = score;
             bestMove = move;
+
+            if (ply >= 0 && ply < MAX_PLY) {
+                pvTable[ply].clear();
+                pvTable[ply].push_back(move);
+
+                if (ply + 1 < MAX_PLY) {
+                    pvTable[ply].insert(
+                        pvTable[ply].end(),
+                        pvTable[ply + 1].begin(),
+                        pvTable[ply + 1].end()
+                    );
+                }
+            }
         }
 
         alpha = std::max(alpha, score);
 
-        // BETA CUTOFF
         if (alpha >= beta) {
             if (quietMove) {
                 storeKillerMove(move, ply);
@@ -901,7 +885,6 @@ static int negamaxInternal(Board& board, int depth, int alpha, int beta,
         }
     }
 
-    // TRANSPOSITION TABLE
     TTFlag flag = TT_EXACT;
 
     if (bestScore <= originalAlpha)
@@ -927,7 +910,7 @@ int negamax(Board& board, int depth, int alpha, int beta,
     );
 }
 
-// ROOT SEARCH WITH ASPIRATION WINDOW + PVS
+// ROOT SEARCH WITH ASPIRATION WINDOW + PVS + PV
 static SearchResult searchRootWindow(Board& board, int depth,
                                      int alpha, int beta) {
     SearchResult result{};
@@ -943,7 +926,6 @@ static SearchResult searchRootWindow(Board& board, int depth,
     if (moves.empty()) {
         result.score =
             isKingInCheck(board, side) ? -100000 : 0;
-
         return result;
     }
 
@@ -964,6 +946,7 @@ static SearchResult searchRootWindow(Board& board, int depth,
     }
 
     int moveIndex = 0;
+    pvTable[0].clear();
 
     for (const Move& move : moves) {
         Board child = board;
@@ -973,41 +956,21 @@ static SearchResult searchRootWindow(Board& board, int depth,
 
         int score;
 
-        // FIRST MOVE: FULL WINDOW
         if (moveIndex == 0) {
             score = -negamaxInternal(
-                child,
-                depth - 1,
-                -beta,
-                -alpha,
-                result.nodes,
-                &move,
-                1
+                child, depth - 1, -beta, -alpha,
+                result.nodes, &move, 1
             );
-        }
-
-        // OTHER MOVES: NULL WINDOW
-        else {
+        } else {
             score = -negamaxInternal(
-                child,
-                depth - 1,
-                -alpha - 1,
-                -alpha,
-                result.nodes,
-                &move,
-                1
+                child, depth - 1, -alpha - 1, -alpha,
+                result.nodes, &move, 1
             );
 
-            // FULL-WINDOW RE-SEARCH
             if (score > alpha && score < beta) {
                 score = -negamaxInternal(
-                    child,
-                    depth - 1,
-                    -beta,
-                    -alpha,
-                    result.nodes,
-                    &move,
-                    1
+                    child, depth - 1, -beta, -alpha,
+                    result.nodes, &move, 1
                 );
             }
         }
@@ -1017,6 +980,19 @@ static SearchResult searchRootWindow(Board& board, int depth,
         if (score > result.score) {
             result.score = score;
             result.bestMove = move;
+
+            result.principalVariation.clear();
+            result.principalVariation.push_back(move);
+
+            if (MAX_PLY > 1) {
+                result.principalVariation.insert(
+                    result.principalVariation.end(),
+                    pvTable[1].begin(),
+                    pvTable[1].end()
+                );
+            }
+
+            pvTable[0] = result.principalVariation;
         }
 
         alpha = std::max(alpha, score);
@@ -1028,7 +1004,7 @@ static SearchResult searchRootWindow(Board& board, int depth,
     return result;
 }
 
-// FIND BEST MOVE (FULL WINDOW)
+// FIND BEST MOVE
 SearchResult findBestMove(Board& board, int depth) {
     constexpr int INF = 1000000;
     return searchRootWindow(board, depth, -INF, INF);
@@ -1090,6 +1066,7 @@ SearchResult iterativeDeepening(Board& board, int maxDepth) {
         result.bestMove = current.bestMove;
         result.score = current.score;
         result.depth = current.depth;
+        result.principalVariation = current.principalVariation;
     }
 
     return result;
