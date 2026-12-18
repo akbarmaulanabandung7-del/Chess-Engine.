@@ -5,6 +5,7 @@
 #include "board.h"
 #include <cstdint>
 #include <unordered_map>
+#include <vector>
 
 namespace ACE {
 
@@ -13,6 +14,7 @@ struct SearchResult {
     int score;
     int depth;
     unsigned long long nodes;
+    std::vector<Move> principalVariation;
 };
 
 enum TTFlag {
@@ -30,6 +32,7 @@ struct TTEntry {
 };
 
 int evaluatePosition(const Board& board);
+
 int quiescenceSearch(
     Board& board,
     int alpha,
