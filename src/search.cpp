@@ -448,19 +448,16 @@ static int evaluateKnightOutposts(
             ? rank
             : 7 - rank;
 
-        // Outpost berada di rank 3 sampai 6.
         if (relativeRank < 2 || relativeRank > 5) {
             knights &= knights - 1;
             continue;
         }
 
-        // Hindari file tepi papan.
         if (file < 1 || file > 6) {
             knights &= knights - 1;
             continue;
         }
 
-        // Periksa apakah dilindungi pion sendiri.
         bool supported = false;
 
         int supportRank = (color == WHITE)
@@ -484,7 +481,6 @@ static int evaluateKnightOutposts(
             }
         }
 
-        // Outpost harus sulit ditantang pion lawan.
         bool challenged = false;
 
         Bitboard enemyScan = enemyPawns;
@@ -510,6 +506,61 @@ static int evaluateKnightOutposts(
 
         if (supported && !challenged)
             score += 20;
+
+        knights &= knights - 1;
+    }
+
+    return score;
+}
+
+// KNIGHT MOBILITY EVALUATION
+
+static int evaluateKnightMobility(
+    const Board& board,
+    Color color
+) {
+    Bitboard knights = board.pieces[color][KNIGHT];
+
+    Bitboard ownPieces = 0;
+
+    for (int piece = 0; piece < PIECE_TYPE_NB; ++piece) {
+        ownPieces |= board.pieces[color][piece];
+    }
+
+    const int knightMoves[8][2] = {
+        { 1,  2},
+        { 2,  1},
+        {-1,  2},
+        {-2,  1},
+        { 1, -2},
+        { 2, -1},
+        {-1, -2},
+        {-2, -1}
+    };
+
+    int score = 0;
+
+    while (knights) {
+        int square = __builtin_ctzll(knights);
+
+        int file = square % 8;
+        int rank = square / 8;
+
+        for (const auto& move : knightMoves) {
+            int targetFile = file + move[0];
+            int targetRank = rank + move[1];
+
+            if (targetFile < 0 || targetFile >= 8 ||
+                targetRank < 0 || targetRank >= 8) {
+                continue;
+            }
+
+            int targetSquare = targetRank * 8 + targetFile;
+
+            if (!(ownPieces & (Bitboard(1) << targetSquare))) {
+                score += 4;
+            }
+        }
 
         knights &= knights - 1;
     }
@@ -584,6 +635,10 @@ int evaluatePosition(const Board& board) {
         );
 
         score += sign * evaluateKnightOutposts(
+            board, currentColor
+        );
+
+        score += sign * evaluateKnightMobility(
             board, currentColor
         );
     }
