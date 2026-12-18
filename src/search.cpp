@@ -57,8 +57,49 @@ static void updateHistory(
     int bonus = std::min(2048, depth * depth * 16);
 
     score += bonus - (score * bonus / 16384);
-
     score = std::clamp(score, -16384, 16384);
+}
+
+// COUNTERMOVE HEURISTIC
+
+static Move counterMoves[COLOR_NB][64][64]{};
+static bool counterMoveValid[COLOR_NB][64][64]{};
+
+static bool hasPreviousMove(const Move& move) {
+    return move.from >= 0 && move.from < 64 &&
+           move.to >= 0 && move.to < 64;
+}
+
+static bool isCounterMove(
+    Color side,
+    const Move& previousMove,
+    const Move& currentMove
+) {
+    if (!hasPreviousMove(previousMove))
+        return false;
+
+    return counterMoveValid[side]
+        [previousMove.from][previousMove.to] &&
+        sameMove(
+            counterMoves[side]
+                [previousMove.from][previousMove.to],
+            currentMove
+        );
+}
+
+static void storeCounterMove(
+    Color side,
+    const Move& previousMove,
+    const Move& currentMove
+) {
+    if (!hasPreviousMove(previousMove))
+        return;
+
+    counterMoves[side]
+        [previousMove.from][previousMove.to] = currentMove;
+
+    counterMoveValid[side]
+        [previousMove.from][previousMove.to] = true;
 }
 
 const int pieceValues[PIECE_TYPE_NB] = {
@@ -216,7 +257,7 @@ static int calculateGamePhase(const Board& board) {
 // PAWN STRUCTURE
 
 static int evaluatePawnStructure(const Board& board, Color color) {
-    Color enemy = (color == WHITE) ? BLACK : WHITE;
+    Color enemy = color == WHITE ? BLACK : WHITE;
     Bitboard ownPawns = board.pieces[color][PAWN];
     Bitboard enemyPawns = board.pieces[enemy][PAWN];
 
@@ -580,7 +621,7 @@ int evaluatePosition(const Board& board) {
     return board.sideToMove == WHITE ? score : -score;
 }
 
-// MOVE ORDERING + HISTORY HEURISTIC
+// MOVE ORDERING
 
 void orderMoves(const Board& board, std::vector<Move>& moves) {
     Color side = board.sideToMove;
@@ -725,20 +766,21 @@ int quiescenceSearch(
     return alpha;
 }
 
-// NEGAMAX + ALPHA-BETA + TT + KILLER + HISTORY
+// NEGAMAX + ALPHA-BETA + TT + KILLER + HISTORY + COUNTERMOVE
 
-int negamax(
+static int negamaxInternal(
     Board& board,
     int depth,
     int alpha,
     int beta,
-    unsigned long long& nodes
+    unsigned long long& nodes,
+    const Move* previousMove,
+    int ply
 ) {
     ++nodes;
 
-    if (depth <= 0) {
+    if (depth <= 0)
         return quiescenceSearch(board, alpha, beta, nodes, 0);
-    }
 
     const int originalAlpha = alpha;
     const std::uint64_t key = computePositionKey(board);
@@ -770,6 +812,8 @@ int negamax(
 
     orderMoves(board, moves);
 
+    // TT MOVE
+
     if (entry != transpositionTable.end()) {
         const Move& ttMove = entry->second.bestMove;
 
@@ -781,12 +825,29 @@ int negamax(
         }
     }
 
-    int ply = std::min(MAX_PLY - 1, std::max(0, depth));
+    // COUNTERMOVE + KILLER MOVE ORDERING
 
     std::stable_sort(
         moves.begin(), moves.end(),
         [&](const Move& a, const Move& b) {
-            return isKillerMove(a, ply) > isKillerMove(b, ply);
+            int scoreA = 0;
+            int scoreB = 0;
+
+            if (previousMove) {
+                if (isCounterMove(side, *previousMove, a))
+                    scoreA += 20000;
+
+                if (isCounterMove(side, *previousMove, b))
+                    scoreB += 20000;
+            }
+
+            if (isKillerMove(a, ply))
+                scoreA += 10000;
+
+            if (isKillerMove(b, ply))
+                scoreB += 10000;
+
+            return scoreA > scoreB;
         }
     );
 
@@ -799,8 +860,14 @@ int negamax(
         if (!makeMove(child, move, side))
             continue;
 
-        int score = -negamax(
-            child, depth - 1, -beta, -alpha, nodes
+        int score = -negamaxInternal(
+            child,
+            depth - 1,
+            -beta,
+            -alpha,
+            nodes,
+            &move,
+            ply + 1
         );
 
         if (score > bestScore) {
@@ -823,6 +890,14 @@ int negamax(
                 move.promotion == PIECE_TYPE_NB) {
                 storeKillerMove(move, ply);
                 updateHistory(side, move, depth);
+
+                if (previousMove) {
+                    storeCounterMove(
+                        side,
+                        *previousMove,
+                        move
+                    );
+                }
             }
 
             break;
@@ -844,6 +919,26 @@ int negamax(
     };
 
     return bestScore;
+}
+
+// PUBLIC NEGAMAX
+
+int negamax(
+    Board& board,
+    int depth,
+    int alpha,
+    int beta,
+    unsigned long long& nodes
+) {
+    return negamaxInternal(
+        board,
+        depth,
+        alpha,
+        beta,
+        nodes,
+        nullptr,
+        0
+    );
 }
 
 // FIND BEST MOVE
@@ -888,8 +983,14 @@ SearchResult findBestMove(Board& board, int depth) {
         if (!makeMove(child, move, side))
             continue;
 
-        int score = -negamax(
-            child, depth - 1, -beta, -alpha, result.nodes
+        int score = -negamaxInternal(
+            child,
+            depth - 1,
+            -beta,
+            -alpha,
+            result.nodes,
+            &move,
+            1
         );
 
         if (score > result.score) {
