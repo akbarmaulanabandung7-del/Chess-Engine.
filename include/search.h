@@ -30,6 +30,13 @@ struct TTEntry {
 };
 
 int evaluatePosition(const Board& board);
+int quiescenceSearch(
+    Board& board,
+    int alpha,
+    int beta,
+    unsigned long long& nodes,
+    int qDepth = 0
+);
 
 void orderMoves(
     const Board& board,
