@@ -127,6 +127,38 @@ int main() {
         evaluatePosition(blockedPassedPawn)
     );
 
+    // Bishop Pair Evaluation test
+
+    Board bishopPair = board;
+    bishopPair.pieces[WHITE][BISHOP] =
+        bit(C1) | bit(F1);
+
+    Board singleBishop = bishopPair;
+    singleBishop.pieces[WHITE][BISHOP] = bit(C1);
+
+    test(
+        "Bishop pair receives a bonus",
+        evaluatePosition(bishopPair) >
+        evaluatePosition(singleBishop)
+    );
+
+    // Rook Open File Evaluation test
+
+    Board rookOpenFile = board;
+    rookOpenFile.pieces[WHITE][PAWN] &= ~bit(D2);
+    rookOpenFile.pieces[WHITE][ROOK] =
+        bit(D1);
+
+    Board rookClosedFile = rookOpenFile;
+    rookClosedFile.pieces[WHITE][ROOK] =
+        bit(A1);
+
+    test(
+        "Rook prefers open file",
+        evaluatePosition(rookOpenFile) >
+        evaluatePosition(rookClosedFile)
+    );
+
     // Move generation
 
     test(
@@ -198,7 +230,8 @@ int main() {
         board,
         -1000000,
         1000000,
-        qNodes
+        qNodes,
+        0
     );
 
     test("Quiescence search visits nodes", qNodes > 0);
@@ -214,7 +247,8 @@ int main() {
         board,
         -1000000,
         1000000,
-        qNodesAgain
+        qNodesAgain,
+        0
     );
 
     test(
