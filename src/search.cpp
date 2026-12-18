@@ -38,6 +38,29 @@ static void storeKillerMove(const Move& move, int ply) {
     killerMoves[ply][0] = move;
 }
 
+// HISTORY HEURISTIC
+
+static int historyHeuristic[COLOR_NB][64][64]{};
+
+static void updateHistory(
+    Color side,
+    const Move& move,
+    int depth
+) {
+    if (move.from < 0 || move.from >= 64 ||
+        move.to < 0 || move.to >= 64)
+        return;
+
+    int& score =
+        historyHeuristic[side][move.from][move.to];
+
+    int bonus = std::min(2048, depth * depth * 16);
+
+    score += bonus - (score * bonus / 16384);
+
+    score = std::clamp(score, -16384, 16384);
+}
+
 const int pieceValues[PIECE_TYPE_NB] = {
     100, 320, 330, 500, 900, 20000
 };
@@ -557,7 +580,7 @@ int evaluatePosition(const Board& board) {
     return board.sideToMove == WHITE ? score : -score;
 }
 
-// MOVE ORDERING
+// MOVE ORDERING + HISTORY HEURISTIC
 
 void orderMoves(const Board& board, std::vector<Move>& moves) {
     Color side = board.sideToMove;
@@ -590,6 +613,14 @@ void orderMoves(const Board& board, std::vector<Move>& moves) {
 
         if (move.castling)
             score += 500;
+
+        bool quietMove =
+            victimValue == 0 &&
+            !move.enPassant &&
+            move.promotion == PIECE_TYPE_NB;
+
+        if (quietMove)
+            score += historyHeuristic[side][move.from][move.to];
 
         return score;
     };
@@ -694,7 +725,7 @@ int quiescenceSearch(
     return alpha;
 }
 
-// NEGAMAX + ALPHA-BETA + TT + KILLER MOVES
+// NEGAMAX + ALPHA-BETA + TT + KILLER + HISTORY
 
 int negamax(
     Board& board,
@@ -791,6 +822,7 @@ int negamax(
             if (!isCapture &&
                 move.promotion == PIECE_TYPE_NB) {
                 storeKillerMove(move, ply);
+                updateHistory(side, move, depth);
             }
 
             break;
