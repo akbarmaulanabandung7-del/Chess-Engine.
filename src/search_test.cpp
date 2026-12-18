@@ -38,6 +38,28 @@ int main() {
         evaluatePosition(advancedPawn) != evaluatePosition(board)
     );
 
+    // King Endgame Evaluation test
+
+    Board endgameEdge = board;
+
+    for (int color = 0; color < COLOR_NB; ++color) {
+        endgameEdge.pieces[color][KNIGHT] = 0;
+        endgameEdge.pieces[color][BISHOP] = 0;
+        endgameEdge.pieces[color][ROOK] = 0;
+        endgameEdge.pieces[color][QUEEN] = 0;
+    }
+
+    endgameEdge.pieces[WHITE][KING] = bit(A1);
+
+    Board endgameCenter = endgameEdge;
+    endgameCenter.pieces[WHITE][KING] = bit(D4);
+
+    test(
+        "Endgame king prefers central square",
+        evaluatePosition(endgameCenter) >
+        evaluatePosition(endgameEdge)
+    );
+
     test(
         "Starting position has 20 legal moves",
         generateLegalMoves(board, WHITE).size() == 20
