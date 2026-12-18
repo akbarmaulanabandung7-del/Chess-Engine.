@@ -424,6 +424,99 @@ static int evaluateRookOpenRank(
     return score;
 }
 
+// KNIGHT OUTPOST EVALUATION
+
+static int evaluateKnightOutposts(
+    const Board& board,
+    Color color
+) {
+    Color enemy = (color == WHITE) ? BLACK : WHITE;
+
+    Bitboard ownPawns = board.pieces[color][PAWN];
+    Bitboard enemyPawns = board.pieces[enemy][PAWN];
+    Bitboard knights = board.pieces[color][KNIGHT];
+
+    int score = 0;
+
+    while (knights) {
+        int square = __builtin_ctzll(knights);
+
+        int file = square % 8;
+        int rank = square / 8;
+
+        int relativeRank = (color == WHITE)
+            ? rank
+            : 7 - rank;
+
+        // Outpost berada di rank 3 sampai 6.
+        if (relativeRank < 2 || relativeRank > 5) {
+            knights &= knights - 1;
+            continue;
+        }
+
+        // Hindari file tepi papan.
+        if (file < 1 || file > 6) {
+            knights &= knights - 1;
+            continue;
+        }
+
+        // Periksa apakah dilindungi pion sendiri.
+        bool supported = false;
+
+        int supportRank = (color == WHITE)
+            ? rank - 1
+            : rank + 1;
+
+        if (supportRank >= 0 && supportRank < 8) {
+            for (int df = -1; df <= 1; df += 2) {
+                int supportFile = file + df;
+
+                if (supportFile < 0 || supportFile >= 8)
+                    continue;
+
+                int supportSquare =
+                    supportRank * 8 + supportFile;
+
+                if (ownPawns &
+                    (Bitboard(1) << supportSquare)) {
+                    supported = true;
+                }
+            }
+        }
+
+        // Outpost harus sulit ditantang pion lawan.
+        bool challenged = false;
+
+        Bitboard enemyScan = enemyPawns;
+
+        while (enemyScan) {
+            int enemySquare = __builtin_ctzll(enemyScan);
+
+            int enemyFile = enemySquare % 8;
+            int enemyRank = enemySquare / 8;
+
+            if (enemyFile == file - 1 ||
+                enemyFile == file + 1) {
+
+                if (color == WHITE && enemyRank > rank)
+                    challenged = true;
+
+                if (color == BLACK && enemyRank < rank)
+                    challenged = true;
+            }
+
+            enemyScan &= enemyScan - 1;
+        }
+
+        if (supported && !challenged)
+            score += 20;
+
+        knights &= knights - 1;
+    }
+
+    return score;
+}
+
 // EVALUATION
 
 int evaluatePosition(const Board& board) {
@@ -464,34 +557,34 @@ int evaluatePosition(const Board& board) {
             }
         }
 
+        Color currentColor = static_cast<Color>(color);
+
         score += sign * evaluatePawnStructure(
-            board,
-            static_cast<Color>(color)
+            board, currentColor
         );
 
         score += sign * evaluateBishopPair(
-            board,
-            static_cast<Color>(color)
+            board, currentColor
         );
 
         score += sign * evaluateRookFiles(
-            board,
-            static_cast<Color>(color)
+            board, currentColor
         );
 
         score += sign * evaluateRookSeventhRank(
-            board,
-            static_cast<Color>(color)
+            board, currentColor
         );
 
         score += sign * evaluateConnectedRooks(
-            board,
-            static_cast<Color>(color)
+            board, currentColor
         );
 
         score += sign * evaluateRookOpenRank(
-            board,
-            static_cast<Color>(color)
+            board, currentColor
+        );
+
+        score += sign * evaluateKnightOutposts(
+            board, currentColor
         );
     }
 
