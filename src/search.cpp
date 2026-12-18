@@ -12,7 +12,6 @@ const int pieceValues[PIECE_TYPE_NB] = {
 };
 
 // PIECE-SQUARE TABLES
-// Indeks: A1 = 0 sampai H8 = 63.
 
 static const int pawnTable[64] = {
      0,  0,  0,  0,  0,  0,  0,  0,
@@ -127,7 +126,7 @@ std::uint64_t computePositionKey(const Board& board) {
     return key;
 }
 
-// EVALUATION: MATERIAL + POSITION
+// EVALUATION
 
 int evaluatePosition(const Board& board) {
     int score = 0;
@@ -230,9 +229,6 @@ int quiescenceSearch(
         alpha = std::max(alpha, standPat);
     }
 
-    if (qDepth >= 8)
-        return standPat;
-
     std::vector<Move> moves = generateLegalMoves(board, side);
 
     if (moves.empty()) {
@@ -240,6 +236,26 @@ int quiescenceSearch(
             return -100000 - qDepth;
 
         return 0;
+    }
+
+    // At the depth limit, never stand pat while in check.
+    if (qDepth >= 8) {
+        if (!inCheck)
+            return alpha;
+
+        int bestScore = std::numeric_limits<int>::min();
+
+        for (const Move& move : moves) {
+            Board child = board;
+
+            if (!makeMove(child, move, side))
+                continue;
+
+            int score = -evaluatePosition(child);
+            bestScore = std::max(bestScore, score);
+        }
+
+        return bestScore;
     }
 
     if (!inCheck) {
