@@ -60,10 +60,81 @@ int main() {
         evaluatePosition(endgameEdge)
     );
 
+    // Pawn Structure Evaluation tests
+
+    auto clearPawns = [](Board& position) {
+        position.pieces[WHITE][PAWN] = 0;
+        position.pieces[BLACK][PAWN] = 0;
+    };
+
+    // Doubled pawns
+
+    Board doubledPawns = board;
+    clearPawns(doubledPawns);
+
+    doubledPawns.pieces[WHITE][PAWN] =
+        bit(A2) | bit(A3);
+
+    Board separatedPawns = board;
+    clearPawns(separatedPawns);
+
+    separatedPawns.pieces[WHITE][PAWN] =
+        bit(A2) | bit(B3);
+
+    test(
+        "Doubled pawns receive a penalty",
+        evaluatePosition(separatedPawns) >
+        evaluatePosition(doubledPawns)
+    );
+
+    // Isolated pawns
+
+    Board isolatedPawns = board;
+    clearPawns(isolatedPawns);
+
+    isolatedPawns.pieces[WHITE][PAWN] =
+        bit(A2) | bit(C2);
+
+    Board connectedPawns = board;
+    clearPawns(connectedPawns);
+
+    connectedPawns.pieces[WHITE][PAWN] =
+        bit(A2) | bit(B2);
+
+    test(
+        "Isolated pawns receive a penalty",
+        evaluatePosition(connectedPawns) >
+        evaluatePosition(isolatedPawns)
+    );
+
+    // Passed pawns
+
+    Board blockedPassedPawn = board;
+    clearPawns(blockedPassedPawn);
+
+    blockedPassedPawn.pieces[WHITE][PAWN] = bit(A4);
+    blockedPassedPawn.pieces[BLACK][PAWN] = bit(B6);
+
+    Board freePassedPawn = board;
+    clearPawns(freePassedPawn);
+
+    freePassedPawn.pieces[WHITE][PAWN] = bit(A4);
+    freePassedPawn.pieces[BLACK][PAWN] = bit(H6);
+
+    test(
+        "Passed pawns receive a bonus",
+        evaluatePosition(freePassedPawn) >
+        evaluatePosition(blockedPassedPawn)
+    );
+
+    // Move generation
+
     test(
         "Starting position has 20 legal moves",
         generateLegalMoves(board, WHITE).size() == 20
     );
+
+    // Negamax tests
 
     unsigned long long nodes = 0;
 
