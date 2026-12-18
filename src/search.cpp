@@ -68,7 +68,6 @@ static const int queenTable[64] = {
    -20,-10,-10, -5, -5,-10,-10,-20
 };
 
-// Middlegame king table
 static const int kingTable[64] = {
    -30,-40,-40,-50,-50,-40,-40,-30,
    -30,-40,-40,-50,-50,-40,-40,-30,
@@ -80,7 +79,6 @@ static const int kingTable[64] = {
     20, 30, 10,  0,  0, 10, 30, 20
 };
 
-// Endgame king table
 static const int kingEndgameTable[64] = {
     -50,-30,-30,-30,-30,-30,-30,-50,
     -30,-10,  0,  0,  0,  0,-10,-30,
@@ -266,6 +264,42 @@ static int evaluateBishopPair(const Board& board, Color color) {
     return bishopCount >= 2 ? 30 : 0;
 }
 
+// ROOK OPEN FILE EVALUATION
+
+static int evaluateRookFiles(const Board& board, Color color) {
+    Color enemy = (color == WHITE) ? BLACK : WHITE;
+
+    Bitboard ownPawns = board.pieces[color][PAWN];
+    Bitboard enemyPawns = board.pieces[enemy][PAWN];
+    Bitboard rooks = board.pieces[color][ROOK];
+
+    int score = 0;
+
+    while (rooks) {
+        int square = __builtin_ctzll(rooks);
+        int file = square % 8;
+
+        Bitboard fileMask =
+            0x0101010101010101ULL << file;
+
+        bool ownPawnOnFile =
+            (ownPawns & fileMask) != 0;
+
+        bool enemyPawnOnFile =
+            (enemyPawns & fileMask) != 0;
+
+        if (!ownPawnOnFile && !enemyPawnOnFile) {
+            score += 20;
+        } else if (!ownPawnOnFile && enemyPawnOnFile) {
+            score += 10;
+        }
+
+        rooks &= rooks - 1;
+    }
+
+    return score;
+}
+
 // EVALUATION
 
 int evaluatePosition(const Board& board) {
@@ -311,8 +345,13 @@ int evaluatePosition(const Board& board) {
             static_cast<Color>(color)
         );
 
-        // Bishop pair bonus
         score += sign * evaluateBishopPair(
+            board,
+            static_cast<Color>(color)
+        );
+
+        // Rook open/semi-open file bonus
+        score += sign * evaluateRookFiles(
             board,
             static_cast<Color>(color)
         );
