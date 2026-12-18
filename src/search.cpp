@@ -176,7 +176,6 @@ static int evaluatePawnStructure(
 
     int score = 0;
 
-    // Doubled pawns
     for (int file = 0; file < 8; ++file) {
         int count = 0;
 
@@ -191,7 +190,6 @@ static int evaluatePawnStructure(
             score -= (count - 1) * 15;
     }
 
-    // Isolated pawns and passed pawns
     Bitboard pawns = ownPawns;
 
     while (pawns) {
@@ -202,7 +200,6 @@ static int evaluatePawnStructure(
 
         bool hasNeighborPawn = false;
 
-        // Check adjacent files for friendly pawns
         for (int r = 0; r < 8; ++r) {
             if (file > 0) {
                 int neighbor = r * 8 + file - 1;
@@ -219,11 +216,9 @@ static int evaluatePawnStructure(
             }
         }
 
-        // Isolated pawn
         if (!hasNeighborPawn)
             score -= 12;
 
-        // Passed pawn
         bool passed = true;
 
         Bitboard enemyScan = enemyPawns;
@@ -259,6 +254,16 @@ static int evaluatePawnStructure(
     }
 
     return score;
+}
+
+// BISHOP PAIR EVALUATION
+
+static int evaluateBishopPair(const Board& board, Color color) {
+    int bishopCount = __builtin_popcountll(
+        board.pieces[color][BISHOP]
+    );
+
+    return bishopCount >= 2 ? 30 : 0;
 }
 
 // EVALUATION
@@ -301,8 +306,13 @@ int evaluatePosition(const Board& board) {
             }
         }
 
-        // Add pawn structure evaluation
         score += sign * evaluatePawnStructure(
+            board,
+            static_cast<Color>(color)
+        );
+
+        // Bishop pair bonus
+        score += sign * evaluateBishopPair(
             board,
             static_cast<Color>(color)
         );
@@ -477,7 +487,8 @@ int negamax(
             board,
             alpha,
             beta,
-            nodes
+            nodes,
+            0
         );
     }
 
