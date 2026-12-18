@@ -54,13 +54,11 @@ void orderMoves(
         if (move.enPassant)
             victimValue = pieceValues[PAWN];
 
-        if (victimValue > 0) {
+        if (victimValue > 0)
             score += 10000 + victimValue * 10 - attackerValue;
-        }
 
-        if (move.promotion != PIECE_TYPE_NB) {
+        if (move.promotion != PIECE_TYPE_NB)
             score += 8000 + pieceValues[move.promotion];
-        }
 
         if (move.castling)
             score += 500;
@@ -167,6 +165,31 @@ SearchResult findBestMove(Board& board, int depth) {
         }
 
         alpha = std::max(alpha, score);
+    }
+
+    return result;
+}
+
+SearchResult iterativeDeepening(
+    Board& board,
+    int maxDepth
+) {
+    SearchResult result{};
+
+    result.score = std::numeric_limits<int>::min();
+    result.depth = 0;
+    result.nodes = 0;
+
+    if (maxDepth < 1)
+        return result;
+
+    for (int depth = 1; depth <= maxDepth; ++depth) {
+        SearchResult current = findBestMove(board, depth);
+
+        result.nodes += current.nodes;
+        result.bestMove = current.bestMove;
+        result.score = current.score;
+        result.depth = current.depth;
     }
 
     return result;
