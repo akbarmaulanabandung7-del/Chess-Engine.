@@ -194,6 +194,29 @@ int main() {
     test("Search reports correct depth", result.depth == 2);
     test("Search counts visited nodes", result.nodes > 0);
 
+    // History Heuristic integration test
+
+    std::vector<Move> legalMoves =
+        generateLegalMoves(board, WHITE);
+
+    bool bestMoveIsLegal = false;
+
+    for (const Move& move : legalMoves) {
+        if (
+            move.from == result.bestMove.from &&
+            move.to == result.bestMove.to &&
+            move.promotion == result.bestMove.promotion
+        ) {
+            bestMoveIsLegal = true;
+            break;
+        }
+    }
+
+    test(
+        "History heuristic search returns a legal move",
+        bestMoveIsLegal
+    );
+
     // Transposition Table tests
 
     std::uint64_t originalKey = computePositionKey(board);
