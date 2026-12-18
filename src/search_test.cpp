@@ -29,7 +29,6 @@ int main() {
     // Piece-Square Table tests
 
     Board advancedPawn = board;
-
     advancedPawn.pieces[WHITE][PAWN] &= ~bit(A2);
     advancedPawn.pieces[WHITE][PAWN] |= bit(A4);
 
@@ -67,19 +66,13 @@ int main() {
         position.pieces[BLACK][PAWN] = 0;
     };
 
-    // Doubled pawns
-
     Board doubledPawns = board;
     clearPawns(doubledPawns);
-
-    doubledPawns.pieces[WHITE][PAWN] =
-        bit(A2) | bit(A3);
+    doubledPawns.pieces[WHITE][PAWN] = bit(A2) | bit(A3);
 
     Board separatedPawns = board;
     clearPawns(separatedPawns);
-
-    separatedPawns.pieces[WHITE][PAWN] =
-        bit(A2) | bit(B3);
+    separatedPawns.pieces[WHITE][PAWN] = bit(A2) | bit(B3);
 
     test(
         "Doubled pawns receive a penalty",
@@ -87,19 +80,13 @@ int main() {
         evaluatePosition(doubledPawns)
     );
 
-    // Isolated pawns
-
     Board isolatedPawns = board;
     clearPawns(isolatedPawns);
-
-    isolatedPawns.pieces[WHITE][PAWN] =
-        bit(A2) | bit(C2);
+    isolatedPawns.pieces[WHITE][PAWN] = bit(A2) | bit(C2);
 
     Board connectedPawns = board;
     clearPawns(connectedPawns);
-
-    connectedPawns.pieces[WHITE][PAWN] =
-        bit(A2) | bit(B2);
+    connectedPawns.pieces[WHITE][PAWN] = bit(A2) | bit(B2);
 
     test(
         "Isolated pawns receive a penalty",
@@ -107,17 +94,13 @@ int main() {
         evaluatePosition(isolatedPawns)
     );
 
-    // Passed pawns
-
     Board blockedPassedPawn = board;
     clearPawns(blockedPassedPawn);
-
     blockedPassedPawn.pieces[WHITE][PAWN] = bit(A4);
     blockedPassedPawn.pieces[BLACK][PAWN] = bit(B6);
 
     Board freePassedPawn = board;
     clearPawns(freePassedPawn);
-
     freePassedPawn.pieces[WHITE][PAWN] = bit(A4);
     freePassedPawn.pieces[BLACK][PAWN] = bit(H6);
 
@@ -130,8 +113,7 @@ int main() {
     // Bishop Pair Evaluation test
 
     Board bishopPair = board;
-    bishopPair.pieces[WHITE][BISHOP] =
-        bit(C1) | bit(F1);
+    bishopPair.pieces[WHITE][BISHOP] = bit(C1) | bit(F1);
 
     Board singleBishop = bishopPair;
     singleBishop.pieces[WHITE][BISHOP] = bit(C1);
@@ -146,12 +128,10 @@ int main() {
 
     Board rookOpenFile = board;
     rookOpenFile.pieces[WHITE][PAWN] &= ~bit(D2);
-    rookOpenFile.pieces[WHITE][ROOK] =
-        bit(D1);
+    rookOpenFile.pieces[WHITE][ROOK] = bit(D1);
 
     Board rookClosedFile = rookOpenFile;
-    rookClosedFile.pieces[WHITE][ROOK] =
-        bit(A1);
+    rookClosedFile.pieces[WHITE][ROOK] = bit(A1);
 
     test(
         "Rook prefers open file",
@@ -215,6 +195,41 @@ int main() {
     test(
         "History heuristic search returns a legal move",
         bestMoveIsLegal
+    );
+
+    // Countermove Heuristic integration test
+
+    SearchResult counterMoveResult = findBestMove(board, 3);
+
+    bool counterMoveIsLegal = false;
+
+    std::vector<Move> counterLegalMoves =
+        generateLegalMoves(board, WHITE);
+
+    for (const Move& move : counterLegalMoves) {
+        if (
+            move.from == counterMoveResult.bestMove.from &&
+            move.to == counterMoveResult.bestMove.to &&
+            move.promotion == counterMoveResult.bestMove.promotion
+        ) {
+            counterMoveIsLegal = true;
+            break;
+        }
+    }
+
+    test(
+        "Countermove heuristic search returns a legal move",
+        counterMoveIsLegal
+    );
+
+    test(
+        "Countermove heuristic search visits nodes",
+        counterMoveResult.nodes > 0
+    );
+
+    test(
+        "Countermove heuristic search reaches depth 3",
+        counterMoveResult.depth == 3
     );
 
     // Transposition Table tests
