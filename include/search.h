@@ -15,6 +15,11 @@ struct SearchResult {
 
 int evaluatePosition(const Board& board);
 
+void orderMoves(
+    const Board& board,
+    std::vector<Move>& moves
+);
+
 int negamax(
     Board& board,
     int depth,
