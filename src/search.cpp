@@ -5,16 +5,11 @@
 
 namespace ACE {
 
-int evaluatePosition(const Board& board) {
-    const int pieceValues[PIECE_TYPE_NB] = {
-        100,
-        320,
-        330,
-        500,
-        900,
-        20000
-    };
+const int pieceValues[PIECE_TYPE_NB] = {
+    100, 320, 330, 500, 900, 20000
+};
 
+int evaluatePosition(const Board& board) {
     int score = 0;
 
     for (int color = 0; color < COLOR_NB; ++color) {
@@ -33,6 +28,55 @@ int evaluatePosition(const Board& board) {
     return board.sideToMove == WHITE ? score : -score;
 }
 
+void orderMoves(
+    const Board& board,
+    std::vector<Move>& moves
+) {
+    Color side = board.sideToMove;
+    Color enemy = (side == WHITE) ? BLACK : WHITE;
+
+    auto moveScore = [&](const Move& move) {
+        int score = 0;
+        Bitboard fromMask = Bitboard(1) << move.from;
+        Bitboard toMask = Bitboard(1) << move.to;
+
+        int attackerValue = 0;
+        int victimValue = 0;
+
+        for (int piece = 0; piece < PIECE_TYPE_NB; ++piece) {
+            if (board.pieces[side][piece] & fromMask)
+                attackerValue = pieceValues[piece];
+
+            if (board.pieces[enemy][piece] & toMask)
+                victimValue = pieceValues[piece];
+        }
+
+        if (move.enPassant)
+            victimValue = pieceValues[PAWN];
+
+        if (victimValue > 0) {
+            score += 10000 + victimValue * 10 - attackerValue;
+        }
+
+        if (move.promotion != PIECE_TYPE_NB) {
+            score += 8000 + pieceValues[move.promotion];
+        }
+
+        if (move.castling)
+            score += 500;
+
+        return score;
+    };
+
+    std::stable_sort(
+        moves.begin(),
+        moves.end(),
+        [&](const Move& a, const Move& b) {
+            return moveScore(a) > moveScore(b);
+        }
+    );
+}
+
 int negamax(
     Board& board,
     int depth,
@@ -42,29 +86,28 @@ int negamax(
 ) {
     ++nodes;
 
-    if (depth == 0) {
+    if (depth == 0)
         return evaluatePosition(board);
-    }
 
     Color side = board.sideToMove;
     std::vector<Move> moves = generateLegalMoves(board, side);
 
     if (moves.empty()) {
-        if (isKingInCheck(board, side)) {
+        if (isKingInCheck(board, side))
             return -100000 - depth;
-        }
 
         return 0;
     }
+
+    orderMoves(board, moves);
 
     int bestScore = std::numeric_limits<int>::min();
 
     for (const Move& move : moves) {
         Board child = board;
 
-        if (!makeMove(child, move, side)) {
+        if (!makeMove(child, move, side))
             continue;
-        }
 
         int score = -negamax(
             child,
@@ -77,9 +120,8 @@ int negamax(
         bestScore = std::max(bestScore, score);
         alpha = std::max(alpha, score);
 
-        if (alpha >= beta) {
+        if (alpha >= beta)
             break;
-        }
     }
 
     return bestScore;
@@ -100,15 +142,16 @@ SearchResult findBestMove(Board& board, int depth) {
         return result;
     }
 
+    orderMoves(board, moves);
+
     int alpha = std::numeric_limits<int>::min() + 1;
     int beta = std::numeric_limits<int>::max();
 
     for (const Move& move : moves) {
         Board child = board;
 
-        if (!makeMove(child, move, side)) {
+        if (!makeMove(child, move, side))
             continue;
-        }
 
         int score = -negamax(
             child,
