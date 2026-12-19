@@ -3,6 +3,8 @@ package com.akbar.chessengine;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -13,6 +15,7 @@ import android.widget.TextView;
 import android.widget.Button;
 
 import java.util.ArrayList;
+import java.io.OutputStream;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -28,6 +31,57 @@ public class MainActivity extends Activity {
     public native String[] nativeGetLegalMoves(String fen);
     public native String nativeMakeMove(String fen, String uci);
     public native String nativeMoveToSAN(String fen, String uci);
+
+    private static final int CREATE_PGN_FILE = 1001;
+
+    private void exportPGN() {
+        if (moveHistory.isEmpty()) {
+            status.setText("Belum ada langkah untuk diekspor.");
+            return;
+        }
+
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/x-chess-pgn");
+        intent.putExtra(Intent.EXTRA_TITLE, "chess_game.pgn");
+        startActivityForResult(intent, CREATE_PGN_FILE);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == CREATE_PGN_FILE && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getData();
+
+            try (OutputStream output = getContentResolver().openOutputStream(uri)) {
+                if (output == null) throw new java.io.IOException("Gagal membuka file.");
+
+                StringBuilder pgn = new StringBuilder();
+                pgn.append("[Event \"Chess Engine Game\"]\n");
+                pgn.append("[Site \"Android\"]\n");
+                pgn.append("[Date \"????.??.??\"]\n");
+                pgn.append("[Round \"-\"]\n");
+                pgn.append("[White \"Player\"]\n");
+                pgn.append("[Black \"Chess Engine\"]\n");
+                pgn.append("[Result \"*\"]\n\n");
+
+                for (int i = 0; i < moveHistory.size(); i += 2) {
+                    pgn.append(i / 2 + 1).append(". ");
+                    pgn.append(moveHistory.get(i)).append(" ");
+                    if (i + 1 < moveHistory.size()) {
+                        pgn.append(moveHistory.get(i + 1)).append(" ");
+                    }
+                }
+
+                pgn.append("*\n");
+                output.write(pgn.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                status.setText("PGN berhasil diekspor!");
+            } catch (Exception e) {
+                status.setText("Gagal ekspor PGN: " + e.getMessage());
+            }
+        }
+    }
 
     private static final String START_FEN =
         "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -138,8 +192,13 @@ private final ArrayList<String> moveHistory = new ArrayList<>();
         undo.setText("Undo");
         undo.setOnClickListener(v -> undoMove());
 
+        Button export = new Button(this);
+        export.setText("Export PGN");
+        export.setOnClickListener(v -> exportPGN());
+
         controls.addView(newGame);
         controls.addView(undo);
+        controls.addView(export);
         root.addView(controls);
 moveHistoryView = new TextView(this);
 moveHistoryView.setTextColor(Color.WHITE);
