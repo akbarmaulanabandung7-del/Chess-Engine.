@@ -213,33 +213,48 @@ private final ArrayList<String> moveHistory = new ArrayList<>();
         status.setGravity(Gravity.CENTER);
         root.addView(status);
 
-        LinearLayout controls = new LinearLayout(this);
-        controls.setGravity(Gravity.CENTER);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
+LinearLayout controls = new LinearLayout(this);
+controls.setGravity(Gravity.CENTER);
+controls.setOrientation(LinearLayout.VERTICAL);
 
-        Button newGame = new Button(this);
-        newGame.setText("New Game");
-        newGame.setOnClickListener(v -> newGame());
+LinearLayout row1 = new LinearLayout(this);
+row1.setGravity(Gravity.CENTER);
+row1.setOrientation(LinearLayout.HORIZONTAL);
 
-        Button undo = new Button(this);
-        undo.setText("Undo");
-        undo.setOnClickListener(v -> undoMove());
+LinearLayout row2 = new LinearLayout(this);
+row2.setGravity(Gravity.CENTER);
+row2.setOrientation(LinearLayout.HORIZONTAL);
 
-        Button export = new Button(this);
-        export.setText("Export PGN");
-        export.setOnClickListener(v -> exportPGN());
+Button newGame = new Button(this);
+newGame.setText("New Game");
+newGame.setOnClickListener(v -> newGame());
+
+Button undo = new Button(this);
+undo.setText("Undo");
+undo.setOnClickListener(v -> undoMove());
+
+Button export = new Button(this);
+export.setText("Export PGN");
+export.setOnClickListener(v -> exportPGN());
+
 Button importButton = new Button(this);
 importButton.setText("Import PGN");
 importButton.setOnClickListener(v -> importPGN());
+
 Button loadFen = new Button(this);
 loadFen.setText("Load FEN");
 loadFen.setOnClickListener(v -> loadFenDialog());
 
-        controls.addView(newGame);
-        controls.addView(undo);
-        controls.addView(export);
-controls.addView(importButton);
-controls.addView(loadFen);
+row1.addView(newGame);
+row1.addView(undo);
+row1.addView(export);
+
+row2.addView(importButton);
+row2.addView(loadFen);
+
+controls.addView(row1);
+controls.addView(row2);
+
 root.addView(controls);
 moveHistoryView = new TextView(this);
 moveHistoryView.setTextColor(Color.WHITE);
