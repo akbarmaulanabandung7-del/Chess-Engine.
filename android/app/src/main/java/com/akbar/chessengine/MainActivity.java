@@ -387,7 +387,7 @@ private void updateMoveHistory() {
         }
 
         fen = next;
-moveHistory.add(san == null || san.startsWith("ERROR:") ? move : san);
+moveHistory.add(sanResult == null || sanResult.startsWith("ERROR:") ? move : sanResult);
 updateMoveHistory();
 
        selected = -1;
@@ -416,6 +416,7 @@ updateMoveHistory();
             }
 
             String result = next;
+            final String sanResult = san;
 
             runOnUiThread(() -> {
 
