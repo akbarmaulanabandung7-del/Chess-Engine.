@@ -2,7 +2,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="Akbar Chess Engine"
+        android:label="Chess Engine"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
 
