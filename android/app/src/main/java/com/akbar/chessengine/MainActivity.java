@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
     private final TextView[][] squares = new TextView[8][8];
 
     private TextView status;
+private TextView moveHistoryView;
+private final ArrayList<String> moveHistory = new ArrayList<>();
     private int selected = -1;
     private String[] legalMoves = new String[0];
 
@@ -138,6 +140,13 @@ public class MainActivity extends Activity {
         controls.addView(newGame);
         controls.addView(undo);
         root.addView(controls);
+moveHistoryView = new TextView(this);
+moveHistoryView.setTextColor(Color.WHITE);
+moveHistoryView.setTextSize(14);
+moveHistoryView.setPadding(12, 16, 12, 16);
+moveHistoryView.setBackgroundColor(Color.rgb(30, 36, 46));
+moveHistoryView.setText("Move History\nBelum ada langkah");
+root.addView(moveHistoryView);
 
         setContentView(root);
 
@@ -342,6 +351,28 @@ public class MainActivity extends Activity {
             .show();
     }
 
+private void updateMoveHistory() {
+    StringBuilder text = new StringBuilder("MOVE HISTORY\n\n");
+
+    for (int i = 0; i < moveHistory.size(); i += 2) {
+        text.append(i / 2 + 1).append(". ");
+        text.append(moveHistory.get(i));
+
+        if (i + 1 < moveHistory.size()) {
+            text.append("    ");
+            text.append(moveHistory.get(i + 1));
+        }
+
+        text.append("\n");
+    }
+
+    if (moveHistory.isEmpty()) {
+        text.append("Belum ada langkah");
+    }
+
+    moveHistoryView.setText(text.toString());
+}
+
     private void makeHumanMove(String move) {
         history.add(fen);
 
@@ -354,7 +385,10 @@ public class MainActivity extends Activity {
         }
 
         fen = next;
-        selected = -1;
+moveHistory.add(move);
+updateMoveHistory();
+
+       selected = -1;
         legalMoves = new String[0];
 
         renderBoard();
@@ -398,6 +432,9 @@ public class MainActivity extends Activity {
                 }
 
                 history.add(fen);
+moveHistory.add(move);
+updateMoveHistory();
+
                 fen = result;
 
                 renderBoard();
@@ -412,6 +449,8 @@ public class MainActivity extends Activity {
 
         fen = START_FEN;
         history.clear();
+moveHistory.clear();
+updateMoveHistory();
 
         selected = -1;
         legalMoves = new String[0];
@@ -434,6 +473,12 @@ public class MainActivity extends Activity {
             fen = history.get(0);
             history.clear();
         }
+
+        for (int i = 0; i < 2 && !moveHistory.isEmpty(); i++) {
+            moveHistory.remove(moveHistory.size() - 1);
+        }
+
+        updateMoveHistory();
 
         selected = -1;
         legalMoves = new String[0];
