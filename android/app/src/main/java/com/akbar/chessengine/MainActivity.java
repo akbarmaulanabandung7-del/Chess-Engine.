@@ -17,6 +17,7 @@ public class MainActivity extends Activity {
     }
 
     public native String nativeGetEngineName();
+    public native String nativeFindBestMove(String fen, int depth);
 
     private final String[][] board = {
         {"♜","♞","♝","♛","♚","♝","♞","♜"},
