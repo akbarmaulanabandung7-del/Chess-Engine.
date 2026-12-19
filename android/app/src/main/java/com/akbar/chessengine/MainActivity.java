@@ -387,7 +387,7 @@ private void updateMoveHistory() {
         }
 
         fen = next;
-moveHistory.add(sanResult == null || sanResult.startsWith("ERROR:") ? move : sanResult);
+        moveHistory.add(san == null || san.startsWith("ERROR:") ? move : san);
 updateMoveHistory();
 
        selected = -1;
@@ -437,7 +437,7 @@ updateMoveHistory();
                 }
 
                 history.add(fen);
-moveHistory.add(san == null || san.startsWith("ERROR:") ? move : san);
+              moveHistory.add(sanResult == null || sanResult.startsWith("ERROR:") ? move : sanResult);
 updateMoveHistory();
 
                 fen = result;
