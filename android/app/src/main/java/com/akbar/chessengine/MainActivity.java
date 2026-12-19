@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     public native String nativeMoveToSAN(String fen, String uci);
 
     private static final int CREATE_PGN_FILE = 1001;
+private static final int OPEN_PGN_FILE = 1002;
 
     private void exportPGN() {
         if (moveHistory.isEmpty()) {
@@ -46,6 +47,18 @@ public class MainActivity extends Activity {
         intent.putExtra(Intent.EXTRA_TITLE, "chess_game.pgn");
         startActivityForResult(intent, CREATE_PGN_FILE);
     }
+
+private void importPGN() {
+    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    intent.addCategory(Intent.CATEGORY_OPENABLE);
+    intent.setType("*/*");
+    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+        "application/x-chess-pgn",
+        "application/octet-stream",
+        "text/plain"
+    });
+    startActivityForResult(intent, OPEN_PGN_FILE);
+}
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -79,6 +92,30 @@ public class MainActivity extends Activity {
                 status.setText("PGN berhasil diekspor!");
             } catch (Exception e) {
                 status.setText("Gagal ekspor PGN: " + e.getMessage());
+            }
+
+        } else if (requestCode == OPEN_PGN_FILE && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getData();
+
+            try (java.io.InputStream input = getContentResolver().openInputStream(uri)) {
+                if (input == null) {
+                    throw new java.io.IOException("File tidak bisa dibuka.");
+                }
+
+                java.io.BufferedReader reader = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(input, java.nio.charset.StandardCharsets.UTF_8));
+
+                StringBuilder pgnText = new StringBuilder();
+                String line;
+
+                while ((line = reader.readLine()) != null) {
+                    pgnText.append(line).append("\n");
+                }
+
+importPGNText(pgnText.toString());
+
+            } catch (Exception e) {
+                status.setText("Gagal membaca PGN: " + e.getMessage());
             }
         }
     }
@@ -195,11 +232,15 @@ private final ArrayList<String> moveHistory = new ArrayList<>();
         Button export = new Button(this);
         export.setText("Export PGN");
         export.setOnClickListener(v -> exportPGN());
+Button importButton = new Button(this);
+importButton.setText("Import PGN");
+importButton.setOnClickListener(v -> importPGN());
 
         controls.addView(newGame);
         controls.addView(undo);
         controls.addView(export);
-        root.addView(controls);
+controls.addView(importButton);
+root.addView(controls);
 moveHistoryView = new TextView(this);
 moveHistoryView.setTextColor(Color.WHITE);
 moveHistoryView.setTextSize(14);
@@ -410,6 +451,117 @@ root.addView(moveHistoryView);
             )
             .show();
     }
+
+private String cleanPGN(String pgn) {
+    String text = pgn;
+
+    text = text.replaceAll("(?s)\\{.*?\\}", " ");
+    text = text.replaceAll("(?m);[^\\r\\n]*", " ");
+
+    while (text.matches("(?s).*\\([^()]*\\).*")) {
+        text = text.replaceAll("\\([^()]*\\)", " ");
+    }
+
+    text = text.replaceAll("(?m)^\\s*\\[.*?\\]\\s*$", " ");
+    text = text.replaceAll("\\$\\d+", " ");
+    text = text.replaceAll("\\d+\\.{1,3}", " ");
+    text = text.replaceAll(
+        "(?<!\\S)(1-0|0-1|1/2-1/2|\\*)(?!\\S)", " "
+    );
+
+    return text.replaceAll("\\s+", " ").trim();
+}
+
+private void importPGNText(String pgn) {
+    try {
+        String cleaned = cleanPGN(pgn);
+if (cleaned.isEmpty()) {
+    throw new Exception("File PGN kosong atau tidak memiliki langkah.");
+}
+        String[] tokens = cleaned.split("\\s+");
+
+        String position = START_FEN;
+
+        ArrayList<String> newHistory = new ArrayList<>();
+        ArrayList<String> newMoves = new ArrayList<>();
+
+        for (String token : tokens) {
+            if (token.isEmpty()) continue;
+
+            token = token.replaceAll("[!?]+$", "");
+            token = token.replace("0-0-0", "O-O-O");
+            token = token.replace("0-0", "O-O");
+
+            String[] legal = nativeGetLegalMoves(position);
+
+            if (legal == null) {
+                throw new Exception("Gagal membaca langkah legal.");
+            }
+
+            String matchedMove = null;
+            String matchedSAN = null;
+
+            for (String move : legal) {
+                String san = nativeMoveToSAN(position, move);
+
+                if (san == null || san.startsWith("ERROR:")) {
+                    continue;
+                }
+
+                if (san.equals(token)) {
+                    matchedMove = move;
+                    matchedSAN = san;
+                    break;
+                }
+
+                String a = san.replaceAll("[+#]+$", "");
+                String b = token.replaceAll("[+#]+$", "");
+
+                if (a.equals(b)) {
+                    matchedMove = move;
+                    matchedSAN = san;
+                    break;
+                }
+            }
+
+            if (matchedMove == null) {
+                throw new Exception("Langkah tidak dikenal: " + token);
+            }
+
+            newHistory.add(position);
+            newMoves.add(matchedSAN);
+
+            String next = nativeMakeMove(position, matchedMove);
+
+            if (next == null || next.startsWith("ERROR:")) {
+                throw new Exception("Gagal menjalankan: " + token);
+            }
+
+            position = next;
+        }
+
+        generation++;
+        thinking = false;
+        fen = position;
+
+        history.clear();
+        history.addAll(newHistory);
+
+        moveHistory.clear();
+        moveHistory.addAll(newMoves);
+
+        selected = -1;
+        legalMoves = new String[0];
+
+        updateMoveHistory();
+        renderBoard();
+
+        status.setText("PGN berhasil diimpor!");
+
+    } catch (Exception e) {
+        status.setText("Import PGN gagal: " + e.getMessage());
+    }
+}
 
 private void updateMoveHistory() {
     StringBuilder text = new StringBuilder("MOVE HISTORY\n\n");
