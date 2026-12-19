@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.GridLayout;
 import android.widget.TextView;
 import android.widget.Button;
+import android.widget.EditText;
 
 import java.util.ArrayList;
 import java.io.OutputStream;
@@ -230,11 +231,15 @@ private final ArrayList<String> moveHistory = new ArrayList<>();
 Button importButton = new Button(this);
 importButton.setText("Import PGN");
 importButton.setOnClickListener(v -> importPGN());
+Button loadFen = new Button(this);
+loadFen.setText("Load FEN");
+loadFen.setOnClickListener(v -> loadFenDialog());
 
         controls.addView(newGame);
         controls.addView(undo);
         controls.addView(export);
 controls.addView(importButton);
+controls.addView(loadFen);
 root.addView(controls);
 moveHistoryView = new TextView(this);
 moveHistoryView.setTextColor(Color.WHITE);
@@ -653,6 +658,44 @@ updateMoveHistory();
             });
         });
     }
+
+private void loadFenDialog() {
+    EditText input = new EditText(this);
+    input.setSingleLine(false);
+    input.setMinLines(2);
+    input.setText(fen);
+    input.setHint("Paste FEN di sini");
+
+    new AlertDialog.Builder(this)
+        .setTitle("Load FEN")
+        .setView(input)
+        .setNegativeButton("Batal", null)
+        .setPositiveButton("Load", (dialog, which) -> {
+            String newFen = input.getText().toString().trim();
+
+            String[] moves = nativeGetLegalMoves(newFen);
+
+            if (moves == null) {
+                status.setText("FEN tidak valid!");
+                return;
+            }
+
+            generation++;
+            thinking = false;
+            fen = newFen;
+
+            history.clear();
+            moveHistory.clear();
+            updateMoveHistory();
+
+            selected = -1;
+            legalMoves = moves;
+
+            renderBoard();
+            status.setText("FEN berhasil dimuat!");
+        })
+        .show();
+}
 
     private void newGame() {
         generation++;
