@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
     public native String nativeFindBestMove(String fen, int depth);
     public native String[] nativeGetLegalMoves(String fen);
     public native String nativeMakeMove(String fen, String uci);
+    public native String nativeMoveToSAN(String fen, String uci);
 
     private static final String START_FEN =
         "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -376,6 +377,7 @@ private void updateMoveHistory() {
     private void makeHumanMove(String move) {
         history.add(fen);
 
+        String san = nativeMoveToSAN(fen, move);
         String next = nativeMakeMove(fen, move);
 
         if (next == null || next.startsWith("ERROR:")) {
@@ -385,7 +387,7 @@ private void updateMoveHistory() {
         }
 
         fen = next;
-moveHistory.add(move);
+moveHistory.add(san == null || san.startsWith("ERROR:") ? move : san);
 updateMoveHistory();
 
        selected = -1;
@@ -406,8 +408,10 @@ updateMoveHistory();
 
             String move = nativeFindBestMove(position, 5);
             String next = null;
+            String san = null;
 
             if (move != null && !move.equals("0000")) {
+                san = nativeMoveToSAN(position, move);
                 next = nativeMakeMove(position, move);
             }
 
@@ -421,18 +425,18 @@ updateMoveHistory();
 
                 thinking = false;
 
-                if (result == null || result.startsWith("ERROR:")) {
-                    status.setText("Engine move error");
-                    return;
-                }
-
                 if (move == null || move.equals("0000")) {
                     status.setText("Game over!");
                     return;
                 }
 
+                if (result == null || result.startsWith("ERROR:")) {
+                    status.setText("Engine move error");
+                    return;
+                }
+
                 history.add(fen);
-moveHistory.add(move);
+moveHistory.add(san == null || san.startsWith("ERROR:") ? move : san);
 updateMoveHistory();
 
                 fen = result;
