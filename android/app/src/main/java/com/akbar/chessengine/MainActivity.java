@@ -1,14 +1,21 @@
+
 package com.akbar.chessengine;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.GridLayout;
 import android.widget.TextView;
+import android.widget.Button;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
 
@@ -18,19 +25,26 @@ public class MainActivity extends Activity {
 
     public native String nativeGetEngineName();
     public native String nativeFindBestMove(String fen, int depth);
+    public native String[] nativeGetLegalMoves(String fen);
+    public native String nativeMakeMove(String fen, String uci);
 
-    private final String[][] board = {
-        {"♜","♞","♝","♛","♚","♝","♞","♜"},
-        {"♟","♟","♟","♟","♟","♟","♟","♟"},
-        {"","","","","","","",""},
-        {"","","","","","","",""},
-        {"","","","","","","",""},
-        {"","","","","","","",""},
-        {"♙","♙","♙","♙","♙","♙","♙","♙"},
-        {"♖","♘","♗","♕","♔","♗","♘","♖"}
-    };
+    private static final String START_FEN =
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+    private String fen = START_FEN;
+
+    private final ArrayList<String> history = new ArrayList<>();
+    private final ExecutorService engineExecutor =
+        Executors.newSingleThreadExecutor();
+
+    private final TextView[][] squares = new TextView[8][8];
 
     private TextView status;
+    private int selected = -1;
+    private String[] legalMoves = new String[0];
+
+    private boolean thinking = false;
+    private long generation = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,25 +68,22 @@ public class MainActivity extends Activity {
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("C++ Chess Engine");
+        subtitle.setText("Human vs C++ Engine");
         subtitle.setTextColor(Color.rgb(160, 170, 185));
         subtitle.setTextSize(14);
         subtitle.setGravity(Gravity.CENTER);
         root.addView(subtitle);
 
         TextView space = new TextView(this);
-        space.setHeight(24);
+        space.setHeight(20);
         root.addView(space);
 
         GridLayout chessboard = new GridLayout(this);
         chessboard.setColumnCount(8);
         chessboard.setRowCount(8);
 
-        int screenWidth = getResources()
-                .getDisplayMetrics().widthPixels;
-        float density = getResources()
-                .getDisplayMetrics().density;
-
+        float density = getResources().getDisplayMetrics().density;
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
         int boardSize = (int)(screenWidth / density) - 24;
         int squareSize = (int)(boardSize * density / 8);
 
@@ -80,39 +91,22 @@ public class MainActivity extends Activity {
             for (int col = 0; col < 8; col++) {
 
                 TextView square = new TextView(this);
-
-                square.setText(board[row][col]);
                 square.setGravity(Gravity.CENTER);
-                square.setTextSize(34);
-                square.setTypeface(Typeface.create(
-                        "sans-serif",
-                        Typeface.NORMAL
-                ));
-
-                boolean light = (row + col) % 2 == 0;
-
-                square.setBackgroundColor(
-                    light
-                    ? Color.rgb(238, 238, 210)
-                    : Color.rgb(118, 150, 86)
-                );
-
-                if (!board[row][col].isEmpty()) {
-                    boolean whitePiece = row >= 6;
-
-                    square.setTextColor(
-                        whitePiece
-                        ? Color.WHITE
-                        : Color.rgb(25, 25, 25)
-                    );
-                }
+                square.setTextSize(30);
+                square.setPadding(0, 0, 0, 0);
 
                 GridLayout.LayoutParams params =
-                        new GridLayout.LayoutParams();
+                    new GridLayout.LayoutParams();
 
                 params.width = squareSize;
                 params.height = squareSize;
 
+                final int r = row;
+                final int c = col;
+
+                square.setOnClickListener(v -> onSquareTap(r, c));
+
+                squares[row][col] = square;
                 chessboard.addView(square, params);
             }
         }
@@ -120,19 +114,337 @@ public class MainActivity extends Activity {
         root.addView(chessboard);
 
         TextView gap = new TextView(this);
-        gap.setHeight(22);
+        gap.setHeight(20);
         root.addView(gap);
 
         status = new TextView(this);
-        status.setText(
-                "Native C++ Connected\n" +
-                "Chessboard ready"
-        );
         status.setTextColor(Color.rgb(100, 210, 140));
         status.setTextSize(15);
         status.setGravity(Gravity.CENTER);
         root.addView(status);
 
+        LinearLayout controls = new LinearLayout(this);
+        controls.setGravity(Gravity.CENTER);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+
+        Button newGame = new Button(this);
+        newGame.setText("New Game");
+        newGame.setOnClickListener(v -> newGame());
+
+        Button undo = new Button(this);
+        undo.setText("Undo");
+        undo.setOnClickListener(v -> undoMove());
+
+        controls.addView(newGame);
+        controls.addView(undo);
+        root.addView(controls);
+
         setContentView(root);
+
+        renderBoard();
+        status.setText("Your turn - White");
+    }
+
+    private char[][] readBoard() {
+        char[][] board = new char[8][8];
+
+        String placement = fen.split(" ")[0];
+        String[] ranks = placement.split("/");
+
+        for (int row = 0; row < 8; row++) {
+            int col = 0;
+
+            for (int i = 0; i < ranks[row].length(); i++) {
+                char ch = ranks[row].charAt(i);
+
+                if (Character.isDigit(ch)) {
+                    int count = ch - '0';
+
+                    for (int j = 0; j < count; j++) {
+                        board[row][col++] = ' ';
+                    }
+                } else {
+                    board[row][col++] = ch;
+                }
+            }
+        }
+
+        return board;
+    }
+
+    private String glyph(char piece) {
+        switch (piece) {
+            case 'K': return "♔";
+            case 'Q': return "♕";
+            case 'R': return "♖";
+            case 'B': return "♗";
+            case 'N': return "♘";
+            case 'P': return "♙";
+
+            case 'k': return "♚";
+            case 'q': return "♛";
+            case 'r': return "♜";
+            case 'b': return "♝";
+            case 'n': return "♞";
+            case 'p': return "♟";
+
+            default: return "";
+        }
+    }
+
+    private void renderBoard() {
+        char[][] board = readBoard();
+
+        for (int row = 0; row < 8; row++) {
+            for (int col = 0; col < 8; col++) {
+
+                TextView square = squares[row][col];
+                char piece = board[row][col];
+
+                square.setText(glyph(piece));
+
+                boolean light = (row + col) % 2 == 0;
+
+                int color = light
+                    ? Color.rgb(238, 238, 210)
+                    : Color.rgb(118, 150, 86);
+
+                int index = (7 - row) * 8 + col;
+
+                if (selected == index) {
+                    color = Color.rgb(246, 246, 105);
+                } else if (isLegalDestination(row, col)) {
+                    color = Color.rgb(180, 210, 100);
+                }
+
+                square.setBackgroundColor(color);
+
+                square.setTextColor(
+                    Character.isUpperCase(piece)
+                        ? Color.WHITE
+                        : Color.rgb(25, 25, 25)
+                );
+            }
+        }
+    }
+
+    private boolean isLegalDestination(int row, int col) {
+        if (selected == -1) return false;
+
+        String from = squareName(
+            selected / 8,
+            selected % 8
+        );
+
+        String to = squareName(row, col);
+
+        for (String move : legalMoves) {
+            if (move.startsWith(from + to)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private String squareName(int rankIndex, int col) {
+        return "" + (char)('a' + col) + (char)('1' + rankIndex);
+    }
+
+    private void onSquareTap(int row, int col) {
+        if (thinking) return;
+
+        int index = (7 - row) * 8 + col;
+        char[][] board = readBoard();
+        char piece = board[row][col];
+
+        if (selected == -1) {
+
+            if (piece == ' ' || !Character.isUpperCase(piece)) {
+                return;
+            }
+
+            legalMoves = nativeGetLegalMoves(fen);
+
+            if (legalMoves == null) return;
+
+            String from = squareName(7 - row, col);
+
+            boolean found = false;
+
+            for (String move : legalMoves) {
+                if (move.startsWith(from)) {
+                    found = true;
+                    break;
+                }
+            }
+
+            if (found) {
+                selected = index;
+                renderBoard();
+            }
+
+            return;
+        }
+
+        if (selected == index) {
+            selected = -1;
+            renderBoard();
+            return;
+        }
+
+        String from = squareName(
+            selected / 8,
+            selected % 8
+        );
+
+        String to = squareName(7 - row, col);
+
+        List<String> choices = new ArrayList<>();
+
+        for (String move : legalMoves) {
+            if (move.startsWith(from + to)) {
+                choices.add(move);
+            }
+        }
+
+        if (!choices.isEmpty()) {
+            if (choices.size() == 1) {
+                makeHumanMove(choices.get(0));
+            } else {
+                showPromotionDialog(choices);
+            }
+            return;
+        }
+
+        if (piece != ' ' && Character.isUpperCase(piece)) {
+            selected = index;
+            legalMoves = nativeGetLegalMoves(fen);
+        } else {
+            selected = -1;
+        }
+
+        renderBoard();
+    }
+
+    private void showPromotionDialog(List<String> choices) {
+        String[] names = new String[choices.size()];
+
+        for (int i = 0; i < choices.size(); i++) {
+            names[i] = choices.get(i).substring(4);
+        }
+
+        new AlertDialog.Builder(this)
+            .setTitle("Promote Pawn")
+            .setItems(names, (dialog, which) ->
+                makeHumanMove(choices.get(which))
+            )
+            .show();
+    }
+
+    private void makeHumanMove(String move) {
+        history.add(fen);
+
+        String next = nativeMakeMove(fen, move);
+
+        if (next == null || next.startsWith("ERROR:")) {
+            history.remove(history.size() - 1);
+            status.setText("Move error");
+            return;
+        }
+
+        fen = next;
+        selected = -1;
+        legalMoves = new String[0];
+
+        renderBoard();
+        startEngineMove();
+    }
+
+    private void startEngineMove() {
+        thinking = true;
+        status.setText("Engine is thinking...");
+
+        long token = generation;
+        String position = fen;
+
+        engineExecutor.execute(() -> {
+
+            String move = nativeFindBestMove(position, 5);
+            String next = null;
+
+            if (move != null && !move.equals("0000")) {
+                next = nativeMakeMove(position, move);
+            }
+
+            String result = next;
+
+            runOnUiThread(() -> {
+
+                if (token != generation || !fen.equals(position)) {
+                    return;
+                }
+
+                thinking = false;
+
+                if (result == null || result.startsWith("ERROR:")) {
+                    status.setText("Engine move error");
+                    return;
+                }
+
+                if (move == null || move.equals("0000")) {
+                    status.setText("Game over!");
+                    return;
+                }
+
+                history.add(fen);
+                fen = result;
+
+                renderBoard();
+                status.setText("Your turn - White");
+            });
+        });
+    }
+
+    private void newGame() {
+        generation++;
+        thinking = false;
+
+        fen = START_FEN;
+        history.clear();
+
+        selected = -1;
+        legalMoves = new String[0];
+
+        renderBoard();
+        status.setText("New game - Your turn");
+    }
+
+    private void undoMove() {
+        if (thinking || history.isEmpty()) return;
+
+        generation++;
+
+        int size = history.size();
+
+        if (size >= 2) {
+            fen = history.get(size - 2);
+            history.subList(size - 2, size).clear();
+        } else {
+            fen = history.get(0);
+            history.clear();
+        }
+
+        selected = -1;
+        legalMoves = new String[0];
+
+        renderBoard();
+        status.setText("Move undone - Your turn");
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        engineExecutor.shutdownNow();
     }
 }
