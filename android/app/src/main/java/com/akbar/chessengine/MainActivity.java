@@ -707,8 +707,12 @@ private void loadFenDialog() {
             legalMoves = moves;
 
             renderBoard();
-            status.setText("FEN berhasil dimuat!");
-        })
+if (newFen.split(" ")[1].equals("b")) {
+    startEngineMove();
+} else {
+    status.setText("FEN berhasil dimuat! Your turn - White");
+}
+})
         .show();
 }
 
