@@ -121,6 +121,19 @@ importPGNText(pgnText.toString());
 
     private String fen = START_FEN;
 
+    private String difficulty = "Medium";
+
+    private int getEngineDepth() {
+        switch (difficulty) {
+            case "Easy": return 3;
+            case "Medium": return 8;
+            case "Hard": return 15;
+            case "Maximum": return 25;
+            case "Extreme": return 35;
+            default: return 8;
+        }
+    }
+
     private final ArrayList<String> history = new ArrayList<>();
     private final ExecutorService engineExecutor =
         Executors.newSingleThreadExecutor();
@@ -256,8 +269,27 @@ row1.addView(export);
 row2.addView(importButton);
 row2.addView(loadFen);
 
+Button difficultyButton = new Button(this);
+difficultyButton.setText("Difficulty: " + difficulty);
+difficultyButton.setOnClickListener(v -> {
+    String[] levels = {
+        "Easy", "Medium", "Hard", "Maximum", "Extreme"
+    };
+
+    new android.app.AlertDialog.Builder(this)
+        .setTitle("Select Difficulty")
+        .setItems(levels, (dialog, which) -> {
+            difficulty = levels[which];
+            difficultyButton.setText("Difficulty: " + difficulty);
+            status.setText("Difficulty set to " + difficulty
+                + " - Depth " + getEngineDepth());
+        })
+        .show();
+});
+
 controls.addView(row1);
 controls.addView(row2);
+controls.addView(difficultyButton);
 
 root.addView(controls);
 moveHistoryView = new TextView(this);
@@ -647,7 +679,7 @@ updateMoveHistory();
 
         engineExecutor.execute(() -> {
 
-            String move = nativeFindBestMove(position, 5);
+            String move = nativeFindBestMove(position, getEngineDepth());
             String next = null;
             String san = null;
 
