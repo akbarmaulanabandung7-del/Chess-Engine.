@@ -130,6 +130,10 @@ importPGNText(pgnText.toString());
     private TextView status;
 private TextView moveHistoryView;
 private final ArrayList<String> moveHistory = new ArrayList<>();
+
+private boolean historyStartWhite = true;
+private int historyStartMoveNumber = 1;
+
     private int selected = -1;
     private String[] legalMoves = new String[0];
 
@@ -558,6 +562,8 @@ if (cleaned.isEmpty()) {
         generation++;
         thinking = false;
         fen = position;
+        historyStartWhite = true;
+        historyStartMoveNumber = 1;
 
         history.clear();
         history.addAll(newHistory);
@@ -579,18 +585,27 @@ if (cleaned.isEmpty()) {
 }
 
 private void updateMoveHistory() {
-    StringBuilder text = new StringBuilder("MOVE HISTORY\n\n");
+    StringBuilder text = new StringBuilder("MOVE HISTORY\\n\\n");
 
-    for (int i = 0; i < moveHistory.size(); i += 2) {
-        text.append(i / 2 + 1).append(". ");
-        text.append(moveHistory.get(i));
+    for (int i = 0; i < moveHistory.size(); i++) {
+        boolean whiteMove = historyStartWhite
+                ? (i % 2 == 0)
+                : (i % 2 == 1);
 
-        if (i + 1 < moveHistory.size()) {
-            text.append("    ");
-            text.append(moveHistory.get(i + 1));
+        int moveNumber = historyStartMoveNumber
+                + (historyStartWhite ? i / 2 : (i + 1) / 2);
+
+        if (whiteMove) {
+            text.append(moveNumber).append(". ");
+        } else {
+            text.append(moveNumber).append("... ");
         }
 
-        text.append("\n");
+        text.append(moveHistory.get(i)).append("    ");
+
+        if (!whiteMove) {
+            text.append("\\n");
+        }
     }
 
     if (moveHistory.isEmpty()) {
@@ -600,7 +615,7 @@ private void updateMoveHistory() {
     moveHistoryView.setText(text.toString());
 }
 
-    private void makeHumanMove(String move) {
+private void makeHumanMove(String move) {
         history.add(fen);
 
         String san = nativeMoveToSAN(fen, move);
@@ -699,6 +714,10 @@ private void loadFenDialog() {
             thinking = false;
             fen = newFen;
 
+            String[] fenParts = newFen.trim().split("\\s+");
+            historyStartWhite = fenParts[1].equals("w");
+            historyStartMoveNumber = Integer.parseInt(fenParts[5]);
+
             history.clear();
             moveHistory.clear();
             updateMoveHistory();
@@ -721,6 +740,8 @@ if (newFen.split(" ")[1].equals("b")) {
         thinking = false;
 
         fen = START_FEN;
+        historyStartWhite = true;
+        historyStartMoveNumber = 1;
         history.clear();
 moveHistory.clear();
 updateMoveHistory();
