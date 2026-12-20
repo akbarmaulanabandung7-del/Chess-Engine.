@@ -758,17 +758,9 @@ updateMoveHistory();
 
         generation++;
 
-        int size = history.size();
+        fen = history.remove(history.size() - 1);
 
-        if (size >= 2) {
-            fen = history.get(size - 2);
-            history.subList(size - 2, size).clear();
-        } else {
-            fen = history.get(0);
-            history.clear();
-        }
-
-        for (int i = 0; i < 2 && !moveHistory.isEmpty(); i++) {
+        if (!moveHistory.isEmpty()) {
             moveHistory.remove(moveHistory.size() - 1);
         }
 
