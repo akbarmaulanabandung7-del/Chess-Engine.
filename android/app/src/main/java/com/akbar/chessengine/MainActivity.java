@@ -585,7 +585,7 @@ if (cleaned.isEmpty()) {
 }
 
 private void updateMoveHistory() {
-    StringBuilder text = new StringBuilder("MOVE HISTORY\\n\\n");
+    StringBuilder text = new StringBuilder("MOVE HISTORY\n\n");
 
     for (int i = 0; i < moveHistory.size(); i++) {
         boolean whiteMove = historyStartWhite
@@ -604,7 +604,7 @@ private void updateMoveHistory() {
         text.append(moveHistory.get(i)).append("    ");
 
         if (!whiteMove) {
-            text.append("\\n");
+            text.append("\n");
         }
     }
 
